@@ -122,7 +122,7 @@ wrong: 15\n25
 explain: 첫 boost(a)에서는 복사된 n만 15가 되고 반환값을 버린다. a는 5이므로 첫 출력이 5다. 두 번째 boost(a)도 5를 받아 15를 반환한다. 첫 계산이 main의 a를 15로 바꾸지 않았으므로 두 번째 값은 25가 아니다.
 
 == badret | fix | ret | mimic
-say: 반환형이 int인 함수는 반드시 return으로 정수를 돌려줘야 한다. 계산만 하고 return을 빠뜨리면 부른 쪽은 값을 받지 못한다.
+say: 반환형이 int인 함수는 return으로 정수를 돌려줘야 한다. main만은 return을 빠뜨려도 0을 돌려준다. 계산만 하고 return을 빠뜨리면 부른 쪽은 값을 받지 못한다.
 return이 없으면 컴파일러는 control reaches end of non-void function이라는 경고를 낸다. 값을 돌려줘야 하는 함수가 돌려주지 않고 끝까지 왔다는 뜻이다. 경고만 내고 실행은 되기 때문에, 엉뚱한 값이 나와도 까닭을 모르고 지나치기 쉽다.
 예를 들어 int five(void) { int x = 5; }는 5를 만들기만 했고, 돌려주려면 return x;가 있어야 한다.
 ask: 3을 넘기면 4를 출력하려고 한다. 잘못된 줄은?
@@ -186,7 +186,7 @@ Guard up\nEnter\nHP 6
 explain: main이 golem을 부르면 Enter가 나오고 golem이 guard를 불러 Guard up이 나온다. golem이 끝나 main으로 돌아온 뒤 val()이 6을 반환한다. HP를 출력하는 줄은 golem();의 다음 줄이므로 golem이 완전히 끝난 뒤에 실행된다.
 
 == mathfill | fill | math | ghost
-say: 미리 만들어진 수학 함수도 직접 만든 함수처럼 불러 값을 반환받는다. sqrt(x)는 0 이상의 x에 대해 자기를 곱하면 x가 되는 수, 곧 제곱근을 반환한다. pow(x, y)는 x를 y번 곱한 거듭제곱을 계산한다.
+say: 미리 만들어진 수학 함수도 직접 만든 함수처럼 불러 값을 반환받는다. sqrt(x)는 x의 제곱근, 곧 두 번 곱하면 x가 되는 0 이상의 수를 반환한다. x는 0 이상이어야 한다. pow(x, y)는 x의 y제곱을 계산한다. y가 3이면 x를 세 번 곱한 값이다.
 두 함수의 반환형은 double이다. 실수, 즉 소수점을 가질 수 있는 수를 저장하는 자료형이다. 이 값을 출력할 때는 정수를 위한 %d가 아니라 %.0f를 쓴다. f는 double을 출력하는 표시고, .0은 소수점 아래를 출력하지 않는다는 뜻이다.
 math.h는 sqrt와 pow의 선언이 들어 있는 헤더 파일이다. 선언이 필요하므로 #include <math.h>를 맨 위에 둔다.
 예를 들어 printf("%.0f", sqrt(25));는 5를 출력하고 pow(2, 3)은 8.0을 반환한다.

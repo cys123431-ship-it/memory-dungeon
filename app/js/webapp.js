@@ -32,4 +32,4 @@ addEventListener('beforeinstallprompt', (event) => {
 }, { once: true });
 
 // PC에서 고치며 볼 때는 옛 파일이 남지 않게 끈다. 시험할 때만 ?sw=1로 켠다
-if ('serviceWorker' in navigator && (!local || new URLSearchParams(location.search).has('sw'))) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+if ('serviceWorker' in navigator && (!local || new URLSearchParams(location.search).has('sw'))) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});

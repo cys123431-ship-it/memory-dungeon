@@ -1,5 +1,5 @@
 // tools/pack.mjs가 만든 파일이다. 직접 고치지 않는다.
-const CACHE = 'memory-dungeon-f75f0c8a104f';
+const CACHE = 'memory-dungeon-9d527e280b53';
 const FILES = [
   "./",
   "icon-512.png",
