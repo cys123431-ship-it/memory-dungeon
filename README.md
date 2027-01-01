@@ -1,0 +1,21 @@
+# 메모리 던전
+
+골렘으로 몬스터를 물리치며 C를 익히는 게임이다. 17개 단원, 230문제가 있다.
+
+**바로 하기: https://cys123431-ship-it.github.io/memory-dungeon/**
+
+폰에서는 위 주소를 크롬으로 열고 "앱으로 설치"(또는 메뉴의 "홈 화면에 추가")를 누른다. 한 번 열면 인터넷이 없어도 된다. 진도는 그 기기의 브라우저에만 저장된다.
+
+## 고치기
+
+| 할 일 | 명령 |
+|---|---|
+| PC에서 열기 | `node serve.mjs` → http://127.0.0.1:8311/ |
+| 문제 고치기 | `content/chNN.txt`를 고치고 `node tools/build.mjs NN` (gcc, gdb 필요) |
+| 올리기 전 | `node tools/pack.mjs` (인터넷 없이 열 때 쓰는 파일 목록을 새로 쓴다) |
+| 글 검사 | `node tests/content.test.mjs` |
+| 화면 시험 | `node tests/play.test.mjs 단원`, `node tests/webapp.test.mjs` (옆 폴더의 Playwright 필요) |
+
+1장과 11장은 `app/js/ch01.js`, `app/js/ch11.js`에 직접 적혀 있다. 나머지 단원의 정답과 변수 변화는 프로그램을 실제로 컴파일하고 실행해서 얻는다.
+
+`main`에 올리면 웹앱이 저절로 새로 배포된다.

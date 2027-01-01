@@ -1,0 +1,294 @@
+# 8 | 주문 공방 | 빈 반환 마왕
+copy: 반복해서 쓰는 명령을 함수로 묶어 주문 공방을 고쳐 보자. 값을 넘기고 결과를 돌려받아 마왕의 허수아비를 부순다.
+titles: 주문 수습생, 값 전달사, 반환의 대가, 주문서 조립공, 수식 항해사, 빈 반환 사냥꾼
+card: spell | 함수 만들기 | void spell(void)\n{ … }\nspell(); | 반복해서 쓰는 명령을 묶어 이름을 붙인 것이 함수다. 이름 뒤에 ( )를 붙여 부르면 그 몸통을 실행하고 돌아온다.
+card: param | 매개변수 | void hit(int n)\n{ … }\nhit(7); | 함수가 받을 값을 매개변수로 선언한다. 부를 때 넘긴 값은 매개변수에 복사된다.
+card: ret | 값 반환 | int add(int n)\n{\nreturn n+1;\n} | return은 함수를 끝내고 뒤의 값을 부른 곳으로 돌려준다. 그 값은 대입하거나 출력에 바로 쓸 수 있다.
+card: copy | 값 복사 | n을 매개변수에 복사\n원래 변수는 그대로 | 매개변수는 부른 쪽 변수와 다른 저장 공간을 쓴다. 함수에서 매개변수를 바꿔도 원래 변수는 바뀌지 않는다.
+card: proto | 함수 선언 | int up(int n);\n…\nint up(int n)\n{ … } | 함수를 아래에서 만들고 위에서 부르려면, 이름과 매개변수의 자료형, 돌려줄 값의 자료형을 먼저 알려 준다. 이 줄을 함수 선언이라고 한다.
+card: math | 수학 함수 | pow(2, 3) → 8.0\nsqrt(81) → 9.0 | math.h에 선언된 pow는 거듭제곱, sqrt는 음이 아닌 수의 제곱근을 구한다. 반환형은 double이다.
+card: prime | 소수 판별 | 2 이상\n1과 자신만의 약수 | 소수는 1보다 크고 1과 자기 자신으로만 나누어떨어지는 수다. 2부터 차례로 나눠 보아 나누어떨어지는 수가 없으면 소수다.
+card: rand | 난수 | rand()%6 + 1\n→ 1 이상 6 이하 | 난수는 예측하기 어려운 수다. rand에 %와 +를 붙여 범위를 정하고, srand로 수열의 시작 씨앗을 정한다.
+
+== cast | out | spell | slime
+say: 반복해서 쓰는 명령은 함수로 묶어 이름을 붙일 수 있다. void spell(void)처럼 쓰면 이름이 spell인 함수가 만들어지고, {와 } 사이에 실행할 명령을 넣는다.
+앞의 void는 이 함수가 돌려주는 값이 없다는 뜻이다. 이름 뒤 ( ) 안의 void는 부를 때 넘길 값이 없다는 뜻이다. 함수를 만들기만 하면 실행되지 않는다. main에서 spell();처럼 이름과 빈 ( )를 써서 불러야 한다.
+부르면 그 함수의 몸통을 실행하고, 끝나면 불렀던 바로 다음 문장으로 돌아온다. main은 프로그램이 시작될 때 실행되는 함수다.
+ask: 화면에 무엇이 나올까?
+code:
+void spell(void)
+{
+    printf("Fire\n");
+}
+int main(void)
+{
+    printf("Go\n");
+    spell();
+    printf("End\n");
+    return 0;
+}
+wrong: Go\nEnd
+Fire\nGo\nEnd
+explain: main이 먼저 Go를 출력한다. spell();에서 Fire를 출력하고 돌아온 다음 End를 출력한다. 함수는 만들었다는 이유만으로 main 앞에서 실행되지 않는다.
+
+== give | out | param | slime
+say: 함수에 값을 건네려면 void hit(int n)처럼 ( ) 안에 매개변수를 적는다. 매개변수는 부른 쪽에서 넘긴 값을 받는 함수 안의 변수다. int는 앞에서 배운 정수형이므로, 이 hit에는 정수 하나를 넘겨야 한다.
+hit(7);처럼 부르면 7이 매개변수 n에 복사된다. 다른 자리에서 hit(3);을 부르면 그때의 n은 3이다. 같은 함수를 값만 바꿔 여러 번 부를 수 있다.
+void swing(int n) { printf("Swing %d\n", n); }이라는 함수에서 swing(2);를 실행하면 Swing 2가 출력된다.
+ask: 화면에 무엇이 나올까?
+code:
+void hit(int n)
+{
+    printf("Hit %d\n", n);
+}
+int main(void)
+{
+    hit(7);
+    hit(3);
+    hit(7);
+    return 0;
+}
+wrong: Hit 7\nHit 3\nHit 7\nHit 0
+Hit 7\nHit 7\nHit 3
+explain: 첫 부르기에서는 n에 7, 두 번째에서는 3, 마지막에서는 다시 7이 복사된다. 각 n이 %d에 들어가 세 줄이 출력된다. 함수는 부른 횟수만큼만 실행되고, 부른 순서대로 출력한다.
+
+== handback | out | ret | bat
+say: 함수가 계산한 값을 부른 곳으로 돌려주려면 반환형을 void 대신 그 값의 자료형으로 적는다. 정수를 돌려주려면 int add(int n)처럼 쓴다.
+return n + 1;은 함수를 끝내면서 n + 1의 값을 불렀던 식에 남긴다. 그 값은 v = add(4);처럼 변수에 대입하거나 printf("%d", add(4));처럼 출력에 바로 쓸 수 있다. return이 없으면 그 자리에 쓸 반환값이 없다.
+예를 들어 int twice(int n) { return n * 2; }에서 twice(3)의 값은 6이다.
+ask: 화면에 무엇이 나올까?
+code:
+int add(int n)
+{
+    return n + 1;
+}
+int main(void)
+{
+    int v = add(4);
+    printf("%d\n", v);
+    printf("%d\n", add(9));
+    return 0;
+}
+wrong: 5\n9
+4\n10
+explain: add(4)는 4 + 1인 5를 반환해서 v에 대입된다. add(9)는 10을 반환한다. 반환값은 변수에 담아 쓸 수도 있고, printf에 바로 넣어 쓸 수도 있다.
+
+== maxbody | order | ret | goblin
+say: 함수 몸통의 문장도 위에서 아래로 차례로 실행된다. if는 조건이 참이면 그 뒤의 { }를 실행한다. a > b는 a가 b보다 크다는 뜻이다.
+return을 만나면 그 즉시 함수가 끝나고 값을 돌려준다. 그래서 a > b가 참일 때 return a;를 실행하면 그 아래 return b;는 실행하지 않는다. 거짓일 때는 return a;를 건너뛰고 b를 반환해야 한다.
+return a; 다음에 return b;를 쓰면 a를 반환하고 함수가 끝나므로 아래 줄에 닿지 않는다.
+ask: 12와 9 중 큰 수인 12를 돌려주는 함수를 조립하라.
+code:
+int max(int a, int b)
+{
+    @@
+}
+int main(void)
+{
+    printf("%d\n", max(12, 9));
+    return 0;
+}
+blocks:
+if (a > b)
+{
+    return a;
+}
+return b;
+hint: if는 참일 때만 { }를 실행한다.
+a를 반환하고 끝내는 줄을 { } 안에 둔다.
+explain: 12 > 9가 참이라 return a;에서 12를 반환한다. return b;는 실행되지 않는다. a를 반환한 뒤 b를 반환하는 줄을 나란히 놓으면 뒤의 줄에 닿지 않는다.
+
+== onlycopy | out | copy | goblin
+say: 변수 a를 함수에 넘기면 a에 든 값만 매개변수로 복사된다. 매개변수 n과 main의 a는 서로 다른 변수다. 그래서 함수 안에서 n을 바꿔도 main의 a는 그대로다.
+예를 들어 x가 1일 때 n을 100으로 바꾸는 함수 f를 f(x);로 불러도 x는 여전히 1이다.
+함수가 돌려준 값을 쓰지 않으면 그 값은 버려진다. 부른 쪽의 값을 바꾸고 싶으면 x = f(x);처럼 돌려받은 값을 다시 넣는다.
+ask: 화면에 무엇이 나올까?
+code:
+int boost(int n)
+{
+    n = n + 10;
+    return n;
+}
+int main(void)
+{
+    int a = 5;
+    boost(a);
+    printf("%d\n", a);
+    printf("%d\n", boost(a));
+    return 0;
+}
+wrong: 15\n25
+15\n15
+explain: 첫 boost(a)에서는 복사된 n만 15가 되고 반환값을 버린다. a는 5이므로 첫 출력이 5다. 두 번째 boost(a)도 5를 받아 15를 반환한다. 첫 계산이 main의 a를 15로 바꾸지 않았으므로 두 번째 값은 25가 아니다.
+
+== badret | fix | ret | mimic
+say: 반환형이 int인 함수는 반드시 return으로 정수를 돌려줘야 한다. 계산만 하고 return을 빠뜨리면 부른 쪽은 값을 받지 못한다.
+return이 없으면 컴파일러는 control reaches end of non-void function이라는 경고를 낸다. 값을 돌려줘야 하는 함수가 돌려주지 않고 끝까지 왔다는 뜻이다. 경고만 내고 실행은 되기 때문에, 엉뚱한 값이 나와도 까닭을 모르고 지나치기 쉽다.
+예를 들어 int five(void) { int x = 5; }는 5를 만들기만 했고, 돌려주려면 return x;가 있어야 한다.
+ask: 3을 넘기면 4를 출력하려고 한다. 잘못된 줄은?
+code:
+int next(int n)
+{
+    int v = n + 1;
+}
+int main(void)
+{
+    printf("%d\n", next(3));
+    return 0;
+}
+line: 3
+fixed:     return n + 1;
+explain: next(3)에서 v에 4가 저장되지만 그 값을 돌려주지 않고 끝난다. return n + 1;로 고치면 4가 printf에 전달된다. 반환형을 void로 바꾸면 %d에 쓸 값이 없으므로 해결되지 않는다.
+
+== declare | pick | proto | ghost
+say: 함수를 부르는 시점에 컴파일러는 그 함수의 이름, 매개변수의 자료형, 돌려줄 값의 자료형을 알아야 한다. 함수의 몸통을 main보다 아래에 두려면 위에서 int up(int n);처럼 먼저 선언한다.
+여기서 끝의 세미콜론 ;은 이 줄이 함수의 몸통이 아니라 선언임을 나타낸다. 실제 동작은 아래의 함수 몸통에 적는다. 선언이 없으면 gcc는 implicit declaration of function이라는 경고를 낸다. 선언을 보지 않고 함수를 불렀다는 뜻이다.
+컴파일러는 소스 파일을 위에서 아래로 읽는다. 아래 몸통을 먼저 보지 못하므로 선언으로 미리 알려 줘야 한다.
+goal: none
+ask: up은 main 아래에도 실제 몸통이 있다. 왜 컴파일러가 이 부분에서 경고를 내고, 어디를 고쳐야 할까?
+code:
+int main(void)
+{
+    printf("%d\n", up(2));
+    return 0;
+}
+right: main 앞에 int up(int n);을 선언한다
+wrong: 반환값을 돌려받는 return 0;을 지운다
+up의 반환형만 void로 바꾼다
+explain: 부르는 시점에는 up의 선언이 없어 gcc가 함수 선언 없이 불렀다고 경고한다. 반환형과 매개변수형을 맞춘 선언을 위에 둬야 한다. return 0;은 main의 반환이고, up을 void로 바꾸는 것은 반환값 사용과 맞지 않는다.
+
+== chain | out | spell | spider
+say: 함수 안에서 다른 함수를 부를 수 있다. golem이 guard를 부르면 실행은 guard로 옮겨가고, guard가 끝나면 golem이 guard를 부른 바로 다음 줄로 돌아온다.
+golem이 끝나면 다시 main에서 golem을 부른 다음 줄로 돌아온다. 값을 돌려주는 함수도 마찬가지다. int val(void) { return 6; }에서 printf("%d", val());을 실행하면 6이 출력된다.
+ask: 화면에 무엇이 나올까?
+code:
+void guard(void)
+{
+    printf("Guard up\n");
+}
+int val(void)
+{
+    return 6;
+}
+void golem(void)
+{
+    printf("Enter\n");
+    guard();
+}
+int main(void)
+{
+    golem();
+    printf("HP %d\n", val());
+    return 0;
+}
+wrong: Enter\nHP 6\nGuard up
+Guard up\nEnter\nHP 6
+explain: main이 golem을 부르면 Enter가 나오고 golem이 guard를 불러 Guard up이 나온다. golem이 끝나 main으로 돌아온 뒤 val()이 6을 반환한다. HP를 출력하는 줄은 golem();의 다음 줄이므로 golem이 완전히 끝난 뒤에 실행된다.
+
+== mathfill | fill | math | ghost
+say: 미리 만들어진 수학 함수도 직접 만든 함수처럼 불러 값을 반환받는다. sqrt(x)는 0 이상의 x에 대해 자기를 곱하면 x가 되는 수, 곧 제곱근을 반환한다. pow(x, y)는 x를 y번 곱한 거듭제곱을 계산한다.
+두 함수의 반환형은 double이다. 실수, 즉 소수점을 가질 수 있는 수를 저장하는 자료형이다. 이 값을 출력할 때는 정수를 위한 %d가 아니라 %.0f를 쓴다. f는 double을 출력하는 표시고, .0은 소수점 아래를 출력하지 않는다는 뜻이다.
+math.h는 sqrt와 pow의 선언이 들어 있는 헤더 파일이다. 선언이 필요하므로 #include <math.h>를 맨 위에 둔다.
+예를 들어 printf("%.0f", sqrt(25));는 5를 출력하고 pow(2, 3)은 8.0을 반환한다.
+ask: Root 9와 Power 16이 출력되게 빈칸을 채워라.
+code:
+#include <math.h>
+int main(void)
+{
+    printf("Root %.0f\n", @1@);
+    printf("Power %.0f", @2@);
+    return 0;
+}
+tokens: sqrt(81) | pow(2, 4) | pow(4, 3) | sqrt(16)
+answer: sqrt(81) | pow(2, 4)
+hint: 제곱근이 9인 수를 sqrt에 넣는다.
+같은 수를 여러 번 곱해 16이 되는 pow를 찾는다.
+explain: sqrt(81)은 9.0을 반환하고 pow(2, 4)는 16.0을 반환한다. %.0f로 출력하므로 소수점 없이 9와 16이 나온다. sqrt(16)은 4, pow(4, 3)은 4 * 4 * 4 = 64다.
+
+== dice | pick | rand | skull
+say: 난수는 예측하기 어려운 수다. stdlib.h의 rand()는 0 이상 RAND_MAX 이하의 정수를 반환한다. RAND_MAX는 그 컴퓨터에서 rand가 만들 수 있는 가장 큰 값이다. 난수는 돌릴 때마다 값이 달라질 수 있으므로 이번 문제는 출력을 묻지 않고 범위만 묻는다.
+주사위처럼 작은 범위를 만들 때는 나머지를 이용한다. %는 나눗셈의 나머지를 구한다. 예를 들어 13 % 6은 1이고 12 % 6은 0이다. 0 이상의 수를 % 6하면 나머지가 0부터 5까지 나온다.
+rand() % 6 + 1은 그 0부터 5에 1을 더한 값이다. srand(seed)는 rand가 만드는 수열의 시작 씨앗을 정하는 함수다. 같은 씨앗으로 시작하면 같은 순서가 반복돼 결과를 확인하기 쉽다. 씨앗을 바꾸면 다른 순서가 나온다.
+ask: 이 식이 만들 수 있는 값의 범위는?
+code:
+int face = rand() % 6 + 1;
+right: 1 이상 6 이하의 정수
+wrong: 0 이상 6 이하의 정수
+1 이상 7 이하의 정수
+explain: rand()의 반환값은 0 이상이므로 % 6의 나머지는 0부터 5다. 1을 더해 1부터 6이 된다. 0은 더하기 전에만 나올 수 있고 7은 만들어지지 않는다.
+
+== bossfact | out | ret | boss!
+say: 빈 반환 마왕: "값을 돌려주지 못하면 내 허수아비를 부술 수 없다!"
+팩토리얼은 1부터 그 수까지 모두 곱한 값이다. 4! = 1 * 2 * 3 * 4 = 24처럼 쓴다. 함수로 만들면 여러 수의 팩토리얼을 같은 방법으로 구할 수 있다.
+맨 위의 int fact(int n);은 앞에서 배운 함수 선언이다. 몸통에서는 r에 1을 저장하고, for에서 i가 1부터 n까지 변하며 r = r * i;로 곱을 누적한다. 곱셈의 시작값이 1인 까닭은 어떤 수에 1을 곱해도 값이 그대로이기 때문이다.
+마지막 return r;이 누적한 값을 부른 곳으로 돌려준다. for는 초깃값을 정하고 조건이 참인 동안 반복한 뒤 i를 증가시킨다는 것을 앞에서 배웠다.
+ask: 화면에 무엇이 나올까?
+code:
+int fact(int n);
+int main(void)
+{
+    int a = fact(5);
+    printf("%d\n", a);
+    return 0;
+}
+int fact(int n)
+{
+    int r = 1;
+    for (int i = 1; i <= n; i = i + 1)
+        r = r * i;
+    return r;
+}
+wrong: 15
+24
+720
+explain: r은 1에서 시작해 1 * 2 * 3 * 4 * 5를 차례로 곱해 120이 된다. a에 120이 대입되고 한 줄에 출력된다. 15는 곱하지 않고 더한 값이고, 24는 4까지만 곱한 값이다.
+
+== bossprime | out | prime | boss!
+say: 빈 반환 마왕: "소수인 척하는 허수아비를 골라 보거라!"
+소수는 1보다 크고 1과 자기 자신으로만 나누어떨어지는 수다. 7은 소수지만, 9는 3으로 나누어떨어지므로 소수가 아니다.
+소수인지 알아보려면 2부터 n - 1까지 차례로 나눠 본다. 나머지가 0인 수를 하나라도 만나면 소수가 아니므로 그 자리에서 0을 돌려준다. 끝까지 만나지 못하면 소수이므로 1을 돌려준다. 여기서는 2 이상의 수만 넣는다고 하자.
+return을 만나면 반복하는 중이라도 함수가 바로 끝난다. 예를 들어 9를 넣으면 i가 3일 때 0을 돌려주고 끝나서 4부터는 나눠 보지 않는다.
+ask: 화면에 무엇이 나올까?
+code:
+int prime(int n)
+{
+    for (int i = 2; i < n; i++)
+        if (n % i == 0)
+            return 0;
+    return 1;
+}
+int main(void)
+{
+    printf("%d\n", prime(7));
+    printf("%d\n", prime(15));
+    return 0;
+}
+wrong: 1\n1
+0\n1
+0\n0
+explain: 7은 2부터 6까지 어느 수로도 나누어떨어지지 않아서 반복을 마치고 1을 돌려준다. 15는 15 % 3이 0이므로 i가 3일 때 0을 돌려준다.
+
+== bosscombo | out | ret | boss!
+say: 빈 반환 마왕: "마지막이다. 같은 주문을 세 번 불러 허수아비의 수를 맞혀라!"
+서로 다른 n개 중 r개를 순서 없이 고르는 가짓수를 조합이라고 한다. 식은 n! / (r! * (n - r)!)이다.
+예를 들어 4개 중 2개를 고르는 가짓수는 4! / (2! * 2!) = 24 / 4 = 6이다. 실제로 1, 2, 3, 4에서 둘을 고르면 12, 13, 14, 23, 24, 34로 여섯 가지다.
+팩토리얼이 세 번 필요하지만 함수를 만들어 두었으므로 곱하는 코드를 세 번 쓰지 않고 세 번 부르기만 하면 된다.
+ask: 화면에 무엇이 나올까?
+code:
+int fact(int n)
+{
+    int r = 1;
+    for (int i = 1; i <= n; i = i + 1)
+        r = r * i;
+    return r;
+}
+int main(void)
+{
+    int c = fact(7) / (fact(2) * fact(5));
+    printf("%d\n", c);
+    return 0;
+}
+wrong: 42
+35
+10
+explain: fact(7)은 5040, fact(2)는 2, fact(5)는 120을 반환한다. 5040 / (2 * 120), 즉 5040 / 240은 21이다. 7개 중 2개를 고르는 방법이 21가지라는 뜻이다. 42는 fact(2)로 나누지 않은 값이다.

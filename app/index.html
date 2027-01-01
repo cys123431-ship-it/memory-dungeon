@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>메모리 던전</title>
+  <link rel="icon" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <meta name="theme-color" content="#0f0d1f">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app">
+    <section id="title" class="screen title-screen" data-screen="title">
+      <div class="title-rule" aria-hidden="true">◆ ◆ ◆</div>
+      <p class="label" id="chapterLabel"></p>
+      <h1 id="titleName"></h1>
+      <div class="title-art" aria-hidden="true">
+        <div class="sky"></div>
+        <div class="ground"></div>
+        <canvas id="titleHero" class="title-hero"></canvas>
+        <canvas id="titleBoss" class="title-boss"></canvas>
+      </div>
+      <p class="title-copy" id="titleCopy"></p>
+      <div id="titleStart" class="button-stack"></div>
+      <button id="mapButton" class="secondary" type="button" data-act="map">단원 고르기</button>
+      <button id="titleCards" class="secondary" type="button" data-act="cards">카드 도감 0/9</button>
+      <button id="reviewButton" type="button" data-act="review" hidden></button>
+      <button id="soundButton" class="secondary" type="button" data-act="sound">소리 켬</button>
+      <div id="titleNotice" class="notice" role="status" aria-live="polite"></div>
+      <div id="ownedTitles" class="owned-titles"></div>
+    </section>
+
+    <section id="battle" class="screen battle-screen" data-screen="battle" hidden>
+      <header class="battle-top">
+        <button id="quitButton" class="icon-button" type="button" data-act="quit" aria-label="제목으로 나가기">✕</button>
+        <div class="progress-area">
+          <div class="progress-label">
+            <span id="progressText">1 / 15</span>
+            <span id="hpText">체력 50</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+        </div>
+        <span id="streakText" class="streak" hidden>2연속</span>
+      </header>
+
+      <div id="stage" class="stage" aria-label="전투 무대">
+        <div class="sky" aria-hidden="true"></div>
+        <div class="ground" aria-hidden="true"></div>
+        <canvas id="battleHero" class="battle-hero" aria-label="용사"></canvas>
+        <div id="enemies" class="enemies"></div>
+        <div id="stageEffects" class="stage-effects" aria-hidden="true"></div>
+      </div>
+
+      <section id="memory" class="memory" aria-label="메모리">
+        <div class="memory-heading">
+          <span class="label">메모리</span>
+          <span id="memoryStatus" class="label"></span>
+        </div>
+        <div id="memoryCells" class="memory-grid"></div>
+        <svg id="memoryArrows" class="memory-arrows" aria-hidden="true"></svg>
+      </section>
+
+      <section id="scene" class="scene" aria-label="그림" hidden></section>
+
+      <div class="dialog">
+        <p id="sayText"></p>
+        <p id="askText" class="ask"></p>
+      </div>
+
+      <div id="battleNotice" class="notice" role="status" aria-live="polite"></div>
+      <div id="controls" class="controls"></div>
+    </section>
+
+    <section id="clear" class="screen clear-screen" data-screen="clear" hidden>
+      <p class="label">층 완료</p>
+      <h2 id="clearTitle"></h2>
+      <div class="clear-stats">
+        <p>걸린 시간 <strong id="clearTime">00:00</strong></p>
+        <p>처음에 맞힌 수 <strong id="clearFirst">0/15</strong></p>
+        <p>최고 연속 <strong id="clearBest">0연속</strong></p>
+      </div>
+      <section class="clear-section">
+        <h3>얻은 카드</h3>
+        <div id="clearCards" class="clear-list"></div>
+      </section>
+      <section class="clear-section">
+        <h3>보물 상자를 하나 골라라</h3>
+        <div id="chestChoices" class="chest-choices"></div>
+        <div id="chestResult" class="notice" role="status" aria-live="polite"></div>
+      </section>
+      <p id="returnMonsters" class="return-monsters" hidden></p>
+      <button type="button" data-act="home">제목으로</button>
+    </section>
+
+    <section id="map" class="screen cards-screen" data-screen="map" hidden>
+      <header class="page-header">
+        <button type="button" class="icon-button" data-act="home" aria-label="제목으로">←</button>
+        <h2>단원 고르기</h2>
+      </header>
+      <p>진도는 단원마다 따로 저장된다.</p>
+      <div id="mapList" class="map-list"></div>
+    </section>
+
+    <section id="cards" class="screen cards-screen" data-screen="cards" hidden>
+      <header class="page-header">
+        <button type="button" class="icon-button" data-act="home" aria-label="제목으로">←</button>
+        <div>
+          <p class="label">수집 기록</p>
+          <h2>카드 도감</h2>
+        </div>
+      </header>
+      <p id="cardsHint">카드를 누르면 설명을 볼 수 있다.</p>
+      <div id="cardsGrid" class="cards-grid"></div>
+    </section>
+  </main>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

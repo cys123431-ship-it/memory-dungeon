@@ -1,0 +1,6 @@
+# 분석하려고 꺼낸 다른 회사 앱의 파일과 그 기록은 올리지 않는다
+analysis/
+docs/01-*.md
+tests/shots/
+node_modules/
+__pycache__/

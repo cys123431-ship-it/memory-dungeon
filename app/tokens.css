@@ -1,0 +1,43 @@
+:root {
+  /* 색 */
+  --bg: #0f0d1f;
+  --surface: #1b1638;
+  --ink: #f4e6c8;
+  --muted: #a08bb5;
+  --line: #3b2f5c;
+  --accent: #e8a23c;
+  --accent-ink: #1b1638;
+  --accent-2: #7bd1a8;
+  /* 글꼴 */
+  --font-display: "Galmuri11", "Noto Sans KR", "Malgun Gothic", monospace;
+  --font-body: "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font-mono: "DM Mono", "D2Coding", Consolas, monospace;
+  /* 크기 */
+  --size-display: 40px;
+  --size-h1: 28px;
+  --size-h2: 20px;
+  --size-body: 16px;
+  --size-small: 12px;
+  --leading: 1.6;
+  --measure: 30ch;
+  /* 간격·모양 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 40px;
+  --space-6: 64px;
+  --radius: 6px;
+  --border-width: 3px;
+  --shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--ink), 0 0 0 9px var(--bg);
+  /* 확장 */
+  --x-box-fill: #16204a;
+  --x-box-frame: #c9d4f2;
+  --x-sky-top: #2a2352;
+  --x-sky-bottom: #6a4a86;
+  --x-ground: #2d5a3a;
+  --x-ground-dark: #1d3f28;
+  --x-door: #402a1e;
+  --x-hero: #e8a23c;
+  --x-protected: #d84a3a;
+}
