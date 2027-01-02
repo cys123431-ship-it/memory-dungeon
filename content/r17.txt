@@ -1,0 +1,382 @@
+# 17 | 기본값 대장간 | 조립 장인
+copy: 기본값 대장간에서는 기본값으로 찍어 낸 로봇에 메서드를 이어 불러 원하는 부품만 바꾼다. 완성품을 검사하는 법과 감싼 값을 *로 꺼내는 법을 익혀 조립 장인을 이긴다.
+titles: 기본값 견습생, 부품 고르는 조수, 이어 부르는 조립공, 완성품 검사관, 상자 여는 기술자, 대장간의 주인
+card: default | 기본값 Default | let hp = i32::default();\nprintln!("{}", hp); | 타입마다 정해 둔 기본값을 만든다. 정수는 0, bool은 false, String은 빈 String이다.
+card: impldef | Default 구현 | #[derive(Default)]\nimpl Default for Bat | derive는 필드마다 그 타입의 기본값을 넣는다. 다른 값을 기본으로 쓰려면 impl Default를 직접 적는다.
+card: builder | 빌더 메서드 | fn hp(mut self, n: i32)\n    -> Self | 소유권을 넘겨받아 값을 하나 바꾸고 self를 돌려준다. 바꿀 값만 골라 적을 수 있다.
+card: chain | 돌려받은 값 담기 | let f = f.hp(20); | 빌더 메서드를 부르면 값의 주인이 옮겨 가서 앞 변수는 쓸 수 없다. 돌려받은 값은 변수에 담아야 남는다.
+card: build | 검사하는 build | fn build(self)\n    -> Result<Self, i32> | 조립을 마친 값을 검사한다. 통과하면 Ok(self)를, 아니면 Err를 돌려준다.
+card: deref | Deref | type Target = i32;\nprintln!("{}", *h); | 직접 만든 타입에서 *로 안쪽 값을 꺼내게 하는 트레이트다. deref는 안쪽 값의 참조를 돌려준다.
+card: inner | 안쪽 메서드 부르기 | b.len()\n(*b).len() | 점을 찍으면 바깥 타입의 메서드를 먼저 찾고, 없으면 deref로 안쪽 타입에서 찾는다.
+card: when | Deref를 쓸 곳 | hero.get_hp() | Deref는 값 하나를 감싼 스마트 포인터에 쓴다. 필드가 여럿이면 이름이 있는 메서드가 읽기 쉽다.
+card: derefmut | DerefMut | impl DerefMut for Hp\n*h = 9; | *로 안쪽 값을 바꾸게 하는 트레이트다. Deref를 먼저 구현해야 하고, deref_mut는 가변 참조를 돌려준다.
+
+== defzero | out | default | slime
+say: 타입마다 처음에 쓸 값을 하나씩 정해 두는 트레이트가 Default다. Default::default()를 부르면 그 기본값이 나온다. 정수는 0, bool은 false, String은 글자가 하나도 없는 빈 String이다.
+어느 타입이든 부르는 모양이 같으므로, 러스트는 : 뒤에 적은 타입을 보고 어느 기본값을 만들지 정한다.
+예: let gold: u8 = Default::default(); 를 적으면 gold는 0이다. u8::default()로 적으면 타입이 앞에 드러나므로 : u8을 적지 않아도 된다.
+C에서는 값을 넣지 않은 지역 변수에 무엇이 들었는지 알 수 없다. 러스트는 그런 변수를 읽지 못하게 막으므로, 기본값이 필요하면 직접 불러서 넣는다.
+bool 앞의 !는 C처럼 참과 거짓을 뒤집는다.
+ask: 몬스터의 체력, 보스인지 아닌지, 이름을 모두 기본값으로 만들었다. 출력은 무엇일까?
+code:
+let hp: i32 = Default::default();
+let boss: bool = Default::default();
+let name: String = Default::default();
+println!("{}", hp + 3);
+println!("{}", !boss);
+println!("{}", name.len());
+wrong:
+3\nfalse\n0
+4\ntrue\n0
+3\ntrue\n1
+explain: hp는 0이라서 hp + 3은 3이다. boss는 false이고 !가 뒤집어 true가 된다. name에는 글자가 없어 길이가 0이다. 둘째 줄이 false인 보기는 bool의 기본값을 true로 본 것이고, 첫 줄이 4인 보기는 정수의 기본값을 1로 본 것이다. 마지막 줄이 1인 보기는 빈 String에 빈칸 한 글자가 들었다고 본 것이다.
+
+== defimpl | fill | impldef | bat
+say: 직접 만든 구조체에는 처음부터 정해진 기본값이 없다. 어떤 체력과 공격력이 기본으로 알맞은지 러스트는 알 수 없기 때문이다. 그래서 impl Default for 타입 { } 안에 default 함수를 만들어 기본값을 정한다. 함수 이름은 트레이트가 정해 둔 것이라 바꿀 수 없다.
+예: 물약 Potion의 default가 Self { heal: 9 }를 돌려주게 만들면, let p: Potion = Default::default(); 로 만든 물약 p의 heal은 9다.
+Self는 impl 안에서 그 타입을 가리키는 이름이다. impl 밖에서는 어느 타입인지 알 수 없으므로 타입의 이름을 직접 적어 부른다.
+ask: 기본 체력이 12이고 기본 공격력이 3인 박쥐를 만들어 12 3을 출력하도록 빈칸을 채워라.
+code:
+struct Bat {
+    hp: i32,
+    atk: i32,
+}
+impl @1@ for Bat {
+    fn @2@() -> Self {
+        Self { hp: 12, atk: 3 }
+    }
+}
+fn main() {
+    let b = @3@::default();
+    println!("{} {}", b.hp, b.atk);
+}
+tokens: Default | default | Bat | Self | new
+answer: Default | default | Bat
+hint:
+첫 빈칸은 구현할 트레이트이고, 둘째 빈칸은 그 트레이트가 정해 둔 함수 이름이다.
+main은 impl 밖이므로 Self를 쓸 수 없다.
+explain: impl Default for Bat 안에 default 함수를 적으면 Bat의 기본값이 정해진다. main에서 Bat::default()를 부르면 hp가 12, atk가 3인 박쥐가 나온다. 함수 이름을 new로 적으면 Default에 없는 함수라서 컴파일되지 않고, main에서 Self를 쓰면 어느 타입인지 알 수 없어 막힌다.
+
+== defderive | out | impldef | goblin
+say: 구조체 위에 #[derive(Default)]를 적으면 러스트가 default 함수를 대신 만든다. 이 함수는 필드마다 그 필드의 타입에 정해진 기본값을 넣는다. 직접 Default를 구현한 타입의 필드가 있으면 그 타입의 default를 불러 넣는다.
+예: 필드가 gold: u8과 open: bool인 구조체에 붙이면 gold는 0, open은 false가 된다.
+기본값이 없는 타입의 필드가 하나라도 있으면 무엇을 넣을지 알 수 없어 컴파일되지 않는다. 0이나 빈 String이 어울리지 않는 필드가 있으면 impl Default를 직접 적는다.
+필드에 든 튜플 구조체의 값은 점을 두 번 찍어 읽는다. cup.size.0은 cup의 size에 든 첫 값이다.
+ask: Atk에는 기본값을 직접 정했고, Foe에는 derive를 붙였다. 출력은 무엇일까?
+code:
+struct Atk(i32);
+impl Default for Atk {
+    fn default() -> Self {
+        Atk(7)
+    }
+}
+#[derive(Default)]
+struct Foe {
+    hp: i32,
+    atk: Atk,
+}
+fn main() {
+    let f = Foe::default();
+    println!("hp {}", f.hp);
+    println!("atk {}", f.atk.0);
+}
+wrong:
+hp 0\natk 0
+hp 7\natk 7
+explain: hp의 타입은 i32이므로 i32의 기본값 0이 들어간다. atk의 타입은 Atk이므로 직접 만든 default가 불려 7이 들어간다. 둘 다 0인 보기는 derive가 모든 숫자를 0으로 채운다고 본 것이다. 둘 다 7인 보기는 Atk에 정한 기본값이 i32의 기본값까지 바꾼다고 본 것이다.
+
+== buildself | order | builder | spider
+say: 빌더 패턴은 기본 구조체를 만든 다음, 값을 하나씩 바꾸는 짧은 메서드를 불러 원하는 모습으로 만드는 방법이다. 필드가 많아도 바꿀 것만 적으면 된다.
+빌더 메서드는 첫 매개변수를 mut self로 적는다. &mut self와 달리 빌리지 않고 소유권을 넘겨받는다. mut는 넘겨받은 값을 메서드 안에서 바꾸겠다는 표시다. 넘겨받은 값은 메서드가 끝날 때 정리되므로, 마지막 식 self로 돌려주어야 부른 쪽이 계속 쓸 수 있다.
+예: fn gold(mut self, n: u8) -> Self { self.gold = n; self }
+필드와 메서드는 이름이 같아도 된다. 괄호가 붙은 bag.gold(7)은 메서드이고 bag.gold는 필드다.
+ask: 체력을 10에서 25로 바꾸는 빌더 메서드를 완성해라. set 25와 hp 25가 차례로 출력되도록 줄을 놓아라.
+code:
+struct Bot {
+    hp: i32,
+}
+impl Bot {
+    fn hp(mut self, n: i32) -> Self {
+        @@
+    }
+}
+fn main() {
+    let b = Bot { hp: 10 };
+    let b = b.hp(25);
+    println!("hp {}", b.hp);
+}
+blocks:
+self.hp = n;
+println!("set {}", self.hp);
+self
+decoy: &mut self
+hint:
+set 25가 나오려면 출력하기 전에 체력이 바뀌어 있어야 한다.
+돌려줄 것은 참조가 아니라 넘겨받은 값 자체이고, ; 없이 마지막에 적는다.
+explain: self.hp = n; 이 체력을 25로 바꾸고, 그 값을 출력한 다음 self를 돌려주면 main의 새 b가 주인이 된다. 출력을 먼저 하면 set 10이 나온다. &mut self는 참조라서 반환 타입 Self와 맞지 않는다.
+
+== buildlost | fix | chain | mimic
+say: 빌더 메서드는 self를 넘겨받으므로, 부르는 순간 값의 주인이 메서드로 옮겨 간다. 메서드가 돌려준 값을 변수에 담지 않으면 그 값은 바로 사라진다. 앞 변수는 이미 주인이 아니라서 쓸 수 없다. 정리된 값을 읽는 일을 막기 위해서다.
+예: let boot = shoe.size(7); 로 받으면 boot가 크기 7인 신발의 새 주인이 된다. 받는 변수의 이름을 shoe로 다시 지어 앞 이름을 가려도 된다.
+오류에서 moved value는 주인이 옮겨 간 값이고, borrow는 빌리기다. println!은 값을 빌려서 읽는다.
+ask: 활의 공격력을 3에서 9로 바꾸어 9를 출력하려 한다. 출력하는 줄은 그대로 둔다. 고쳐야 할 줄을 골라라.
+code:
+struct Bow {
+    atk: i32,
+}
+impl Bow {
+    fn atk(mut self, n: i32) -> Self {
+        self.atk = n;
+        self
+    }
+}
+fn main() {
+    let b = Bow { atk: 3 };
+    b.atk(9);
+    println!("{}", b.atk);
+}
+line: 12
+fixed: let b = b.atk(9);
+clue: 출력하려는 b는 이미 메서드로 옮겨 가서 컴파일이 막혔다. 공격력이 바뀐 활을 돌려받고도 담아 두지 않은 곳을 찾아라.
+explain: b.atk(9)를 부르면 b의 주인이 메서드로 옮겨 가고, 공격력이 9인 활이 돌아온다. 돌아온 활을 담지 않아서 활은 사라지고 b는 쓸 수 없었다. let b = b.atk(9); 로 받으면 새 b가 주인이 되어 9를 출력한다.
+
+== buildchain | out | chain | slime
+say: 메서드가 self를 돌려주면, 돌려받은 값에 바로 점을 찍어 다음 메서드를 부를 수 있다. 왼쪽부터 차례로 실행되고, 앞 메서드가 돌려준 값이 다음 메서드의 self가 된다. 중간 값을 담을 변수를 만들지 않아도 되고, 무엇을 바꿨는지 읽는 순서대로 드러난다.
+예: gold(4)는 금화를 4로 정하고 twice()는 금화를 두 배로 만든다고 하자. bag.gold(4).twice()의 금화는 8이고, bag.twice().gold(4)의 금화는 4다. 뒤에 부른 gold가 앞의 결과를 덮어쓰기 때문이다.
+C의 함수로 적으면 twice(gold(bag, 4))처럼 안쪽부터 읽어야 한다.
+ask: hp(20)은 체력을 20으로 정하고, up()은 지금 체력에 3을 더한다. 출력은 무엇일까?
+code:
+struct Foe {
+    hp: i32,
+}
+impl Foe {
+    fn hp(mut self, n: i32) -> Self {
+        self.hp = n;
+        self
+    }
+    fn up(mut self) -> Self {
+        self.hp += 3;
+        self
+    }
+}
+fn main() {
+    let f = Foe { hp: 5 };
+    let f = f.up().hp(20).up();
+    println!("{}", f.hp);
+}
+wrong:
+26
+20
+8
+explain: 처음 체력 5에 up이 3을 더해 8이 되고, hp(20)이 이를 20으로 덮어쓴다. 마지막 up이 3을 더해 23이 된다. 26은 차례와 상관없이 up 두 번이 모두 20에 더해진다고 본 것이다. 20은 hp(20)으로 정한 값이 그 뒤에 바뀌지 않는다고 본 것이고, 8은 마지막 up이 처음 체력 5에서 다시 시작한다고 본 것이다.
+
+== buildcheck | fill | build | skull
+say: 빌더 메서드는 타입이 맞는 값이면 무엇이든 받으므로, 체력 5000처럼 게임에 맞지 않는 값이 들어갈 수 있다. 그래서 마지막에 부르는 build 메서드에서 값을 검사하고 Result를 돌려준다. 반환 타입 Result<A, B>에서 A는 Ok에 담을 타입이고 B는 Err에 담을 타입이다.
+예: 금화를 50개까지만 담는 가방의 build는 금화가 50개를 넘으면 그 금화 수를 Err에 담고, 통과하면 가방 자신을 Ok에 담는다. 금화 수가 u8이면 반환 타입은 Result<Self, u8>이다.
+return은 C처럼 함수를 바로 끝낸다. C에서는 실패를 -1 같은 수로 알려서 확인을 빠뜨려도 컴파일된다. Result는 Ok인지 Err인지 가려야 안의 값을 꺼낼 수 있어 실패를 놓치기 어렵다.
+ask: 체력을 99까지만 허용하는 build를 완성해라. 체력이 400인 몬스터를 검사해 bad 400이 나와야 한다.
+code:
+struct Foe {
+    hp: i32,
+}
+impl Foe {
+    fn build(self) -> @1@ {
+        if self.hp > 99 {
+            return @2@;
+        }
+        @3@
+    }
+}
+fn main() {
+    let f = Foe { hp: 400 };
+    match f.build() {
+        Ok(f) => println!("ok {}", f.hp),
+        Err(n) => println!("bad {}", n),
+    }
+}
+tokens: Result<Self, i32> | Err(self.hp) | Ok(self) | Self | self
+answer: Result<Self, i32> | Err(self.hp) | Ok(self)
+hint:
+Ok에는 몬스터 자신이, Err에는 잘못된 체력이 들어간다.
+if 안의 줄은 체력이 99를 넘었을 때만 실행된다.
+explain: 체력 400은 99를 넘으므로 Err(self.hp)가 돌아가고 main의 match가 bad 400을 출력한다. 통과한 몬스터는 Ok(self)에 담겨 돌아간다. Self와 self를 쓰면 실패를 알릴 방법이 없고 match의 Ok, Err와 타입이 맞지 않는다. build를 부르지 않은 몬스터까지 가려내려면 bool 필드를 하나 두고 build에서만 true로 바꾸는 방법이 있다.
+
+== derefread | fill | deref | ghost
+say: Box에 든 값은 *로 꺼낼 수 있다. 직접 만든 타입에서 *를 쓰려면 Deref 트레이트를 구현한다. type Target = 타입; 은 *로 꺼냈을 때 나올 타입을 정하고, Self::Target은 그 타입을 가리킨다. deref 메서드는 안쪽 값의 참조를 돌려준다. 값 자체를 돌려주면 안쪽 값의 주인이 옮겨 갈 수 있기 때문이다.
+*x를 적으면 러스트는 x.deref()를 부르고, 돌려받은 참조가 가리키는 값을 쓴다.
+예: 반지 Ring에 Deref를 구현해 가격 cost를 꺼내게 한다고 하자. ring의 cost가 3이면 deref는 그 3을 가리키는 참조를 돌려주고, *ring은 3이다.
+use std::ops::Deref; 는 트레이트의 이름을 불러오는 줄이다.
+ask: 체력 20을 감싼 Hp에서 체력을 꺼내 5를 더한 25를 출력하도록 빈칸을 채워라.
+code:
+use std::ops::Deref;
+struct Hp(i32);
+impl Deref for Hp {
+    type Target = @1@;
+    fn deref(&self) -> &Self::Target {
+        @2@
+    }
+}
+fn main() {
+    let h = Hp(20);
+    println!("{}", @3@ + 5);
+}
+tokens: i32 | &self.0 | self.0 | *h | h
+answer: i32 | &self.0 | *h
+hint:
+deref의 반환 타입에 &가 있으므로 참조를 돌려주어야 한다.
+h는 Hp 타입이라 숫자와 바로 더할 수 없다.
+explain: Hp가 감싼 값이 i32이므로 Target은 i32이고, deref는 그 값의 참조 &self.0을 돌려준다. *h는 안쪽의 20이라서 5를 더하면 25다. self.0을 돌려주면 참조가 아니라 숫자여서 반환 타입과 맞지 않고, h + 5는 Hp에 숫자를 더하는 것이라 컴파일되지 않는다.
+
+== derefdot | out | inner | goblin
+say: 점을 찍어 메서드를 부르면 러스트는 그 타입에 만든 메서드를 먼저 찾는다. 없으면 deref를 불러 안쪽 타입에서 찾는다. 그래서 Deref를 구현하면 안쪽 타입의 메서드를 다시 만들지 않고 쓸 수 있다. 바깥 타입을 먼저 보는 까닭은 직접 만든 메서드가 안쪽의 같은 이름에 밀려나지 않게 하기 위해서다.
+예: u8을 감싼 gold의 값이 5일 때 gold.checked_sub(9)를 부를 수 있다. checked_sub는 u8의 메서드로, 뺄 수 있으면 Some에 결과를 담고 0보다 작아지면 None을 준다. 5에서 9를 뺄 수 없으므로 None이 나온다.
+점은 *보다 먼저 묶인다. 안쪽 값을 꺼낸 다음 메서드를 부르려면 C의 (*p).x처럼 괄호를 쳐서 (*p).f()로 적는다.
+ask: Bag의 len은 숨긴 물건 하나를 더해 센다. 가방에 물건 세 개를 넣었을 때 출력은 무엇일까?
+code:
+use std::ops::Deref;
+struct Bag(Vec<i32>);
+impl Deref for Bag {
+    type Target = Vec<i32>;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+impl Bag {
+    fn len(&self) -> usize {
+        self.0.len() + 1
+    }
+}
+fn main() {
+    let b = Bag(vec![10, 20, 30]);
+    println!("{}", b.len());
+    println!("{}", (*b).len());
+}
+wrong:
+4\n4
+3\n3
+3\n4
+explain: b.len()은 Bag에 만든 len을 먼저 찾아 3 + 1 = 4를 돌려준다. *b는 안쪽 벡터이므로 (*b).len()은 벡터의 len을 불러 3이다. 4와 4는 *를 붙여도 계속 Bag의 len이 불린다고 본 것이고, 3과 3은 Deref가 있으면 늘 안쪽 메서드가 불린다고 본 것이다. 3과 4는 찾는 차례를 거꾸로 본 것이다.
+
+== derefwhen | pick | when | mimic
+say: Box나 Rc처럼 값을 감싸고 그 값을 가리키는 타입을 스마트 포인터라고 한다. String은 str을, Vec은 슬라이스를 가리키는 스마트 포인터다. Deref는 이런 타입에 쓰려고 만든 트레이트다. 감싼 것이 하나뿐이면 *를 붙였을 때 무엇이 나올지 바로 알 수 있다.
+필드가 여럿인 구조체에 Deref를 구현해도 컴파일은 된다. 하지만 *만 보고는 어느 필드가 나오는지 알 수 없어, 읽는 사람이 impl을 찾아가야 한다. 그래서 러스트 문서는 스마트 포인터에만 Deref를 구현하라고 권한다.
+예: 가격과 무게가 있는 Sword에서 *sword가 무게라는 것은 impl Deref for Sword를 읽어야 알 수 있다.
+ask: *hero는 체력을 꺼내지만, 출력하는 줄만 읽어서는 어느 필드인지 알 수 없다. 뜻이 바로 드러나게 하려면 어떻게 고쳐야 할까?
+code:
+use std::ops::Deref;
+struct Hero {
+    hp: i32,
+    atk: i32,
+}
+impl Deref for Hero {
+    type Target = i32;
+    fn deref(&self) -> &Self::Target {
+        &self.hp
+    }
+}
+fn main() {
+    let hero = Hero { hp: 30, atk: 8 };
+    println!("{} {}", *hero, hero.atk);
+}
+right: Deref를 빼고 체력을 돌려주는 get_hp 메서드를 만든다
+wrong:
+Hero에 Default를 함께 구현해 기본 체력을 정한다
+*hero를 *hero.deref()로 바꿔 부르는 메서드를 드러낸다
+deref가 &self.hp 대신 &self.atk를 돌려주게 한다
+explain: hero.get_hp()로 적으면 체력을 꺼낸다는 것이 이름에 드러난다. deref를 직접 불러도 어느 필드가 나오는지는 알 수 없고, atk를 돌려주게 바꾸면 *hero가 공격력이라는 것을 다시 impl에서 찾아야 한다. Default는 기본값을 정할 뿐 *hero의 뜻을 드러내지 못한다.
+
+== bossderefmut | fix | derefmut | boss!
+say: 조립 장인: "내 상자 속 체력은 들여다볼 수만 있다. 깎을 수 있으면 깎아 보아라."
+Deref는 읽는 참조를 돌려주므로 *로 읽을 수만 있다. *x = 7처럼 안쪽 값을 바꾸려면 DerefMut 트레이트를 구현한다. 그러면 값을 바꾸는 줄에서 러스트가 deref_mut를 부른다. 트레이트를 둘로 나눈 까닭은 읽기만 허락하는 타입을 만들 수 있게 하기 위해서다.
+DerefMut는 Deref가 있어야 구현할 수 있다. 두 이름은 use std::ops::{Deref, DerefMut}; 처럼 중괄호로 묶어 한 줄에 불러올 수 있다. Target은 Deref에 적은 것을 쓰므로 다시 적지 않는다. Target이 u8이면 &Self::Target 자리에 &u8을 적어도 된다.
+예: u8을 감싼 gold를 let mut로 만들고 두 트레이트를 구현하면 *gold = 7; 로 금화를 7로 바꿀 수 있다.
+오류에서 mismatched types는 타입이 맞지 않는다는 뜻이고, expected는 있어야 할 타입, found는 실제로 적은 타입이다.
+ask: 상자에 든 체력 50에서 20을 깎아 30을 출력하려 한다. 고쳐야 할 줄을 골라라.
+code:
+use std::ops::{Deref, DerefMut};
+struct Hp(i32);
+impl Deref for Hp {
+    type Target = i32;
+    fn deref(&self) -> &i32 {
+        &self.0
+    }
+}
+impl DerefMut for Hp {
+    fn deref_mut(&mut self) -> &mut i32 {
+        &self.0
+    }
+}
+fn main() {
+    let mut h = Hp(50);
+    *h -= 20;
+    println!("{}", *h);
+}
+line: 11
+fixed: &mut self.0
+clue: 체력을 깎으려면 가변 참조가 돌아와야 하는데 지금은 읽는 참조가 돌아와 컴파일이 막혔다. 반환 타입과 돌려주는 값이 서로 맞지 않는 메서드를 찾아라.
+explain: deref_mut의 반환 타입은 &mut i32인데 &self.0은 읽는 참조 &i32라서 타입이 맞지 않았다. &mut self.0으로 적으면 안쪽 체력의 가변 참조가 돌아가고, *h -= 20이 50을 30으로 바꾼다. deref의 &self.0은 읽는 참조를 돌려주는 자리이므로 그대로 두어야 한다.
+
+== bossbuild | order | build | boss!
+say: 조립 장인: "이 로봇에 체력을 45나 더 달아 주마. 검사대에서 떨어지면 네가 책임져라."
+이어 부를 때는 앞 메서드가 돌려준 타입에 있는 메서드만 부를 수 있다. 빌더 메서드는 Self를 돌려주므로 다른 빌더 메서드로 이어진다. build는 Result를 돌려주므로 그 뒤에는 Result의 메서드를 부른다. 이렇게 타입이 달라지기 때문에 검사한 결과를 확인하지 않고 빌더 메서드를 더 부를 수 없다.
+unwrap()은 Ok에 든 값을 꺼내고, Err이면 패닉을 일으킨다. unwrap_or(값)은 Err일 때 괄호 안의 값을 대신 준다.
+예: 금화 가방을 검사한 결과 r이 Err(80)이면 r.unwrap_or(Bag(3))은 금화가 3개인 가방을 준다. r이 Ok(Bag(10))이면 금화가 10개인 가방을 꺼낸다.
+점으로 시작하는 줄은 윗줄에 이어지고, ;를 만나면 문장이 끝난다.
+ask: 체력이 10인 로봇에 45를 더한 다음 검사한다. 패닉 없이 1이 출력되도록 줄을 차례로 놓아라.
+code:
+struct Bot(i32);
+impl Bot {
+    fn up(mut self, n: i32) -> Self {
+        self.0 += n;
+        self
+    }
+    fn build(self) -> Result<Self, i32> {
+        if self.0 > 50 { return Err(50); }
+        Ok(self)
+    }
+}
+fn main() {
+    let b = Bot(10)
+        @@
+    println!("{}", b.0);
+}
+blocks:
+.up(45)
+.build()
+.unwrap_or(Bot(1));
+decoy: .unwrap();
+hint:
+45를 더한 체력이 한도 50을 넘는지 셈해라.
+build가 Err를 돌려줄 때 패닉을 일으키지 않는 메서드를 마지막에 놓아라.
+explain: 10에 45를 더하면 55이고 한도 50을 넘으므로 build는 Err(50)을 돌려준다. unwrap_or(Bot(1))이 Err 대신 체력이 1인 로봇을 주어 1이 출력된다. 마지막에 .unwrap(); 을 놓으면 Err를 만나 패닉이 일어난다. up은 Bot의 메서드라서 Result가 나온 build 뒤에는 부를 수 없다.
+
+== bossmix | out | deref | boss!
+say: 조립 장인: "마지막 부품이다. 꺼내 보기와 고쳐 달기를 한 줄에 섞어 두었다."
+점은 *보다 먼저 묶인다. 그래서 *g.plus(2)는 g.plus(2)를 먼저 부르고, 돌려받은 값에서 *로 안쪽 값을 꺼내라는 뜻이다.
+예: 금화 3을 감싼 g가 있고, plus는 금화를 더해 자신을 돌려주는 빌더 메서드라고 하자. *g.plus(2)는 5다. *g - 1은 꺼낸 숫자로 계산만 하므로 2가 나오고 g의 금화는 3으로 남는다.
+println!에 넣은 식은 왼쪽부터 차례로 계산되고, println!은 그 결과를 빌려서 읽는다. *g - 1은 Copy 타입인 숫자를 복사해 새 값을 만들므로 g를 더 빌리지 않는다. 그래서 그다음에 g를 메서드로 넘겨도 된다. 계산 없이 *g만 넣으면 출력이 끝날 때까지 g를 빌리고 있어서, 뒤에서 g를 넘기면 컴파일되지 않는다. 거꾸로 g를 먼저 넘기면 주인이 옮겨 가서 그 뒤의 *g는 컴파일되지 않는다.
+ask: up은 체력을 더해 자신을 돌려주는 빌더 메서드다. 출력은 무엇일까?
+code:
+use std::ops::Deref;
+struct Hp(i32);
+impl Deref for Hp {
+    type Target = i32;
+    fn deref(&self) -> &i32 {
+        &self.0
+    }
+}
+impl Hp {
+    fn up(mut self, n: i32) -> Self {
+        self.0 += n;
+        self
+    }
+}
+fn main() {
+    let h = Hp(10).up(5);
+    println!("{} {}", *h + 1, *h.up(4));
+}
+wrong:
+16 20
+16 15
+11 14
+explain: h는 10에 5를 더한 15를 감싼다. *h + 1은 16을 계산할 뿐 h를 바꾸지 않는다. *h.up(4)는 up(4)가 돌려준 값에서 꺼내므로 15 + 4 = 19다. 16 20은 *h + 1이 h를 16으로 바꾼다고 본 것이고, 16 15는 up(4)가 더한 결과가 아니라 원래 h의 값을 꺼낸다고 본 것이다. 11 14는 up(5)로 더한 체력이 h에 담기지 않는다고 본 것이다.

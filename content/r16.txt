@@ -1,0 +1,339 @@
+# 16 | 상자 탑 | 포장 대장
+copy: 상자 탑에서는 값을 힙에 두고, 그 주소를 담은 상자 Box로 다룬다. 상자를 만들고 열고 이어 붙이는 법을 익혀, 몬스터와 오류까지 상자에 숨긴 포장 대장을 잡는다.
+titles: 상자 여는 견습생, 힙 탐험가, 상자 정리꾼, 재귀 설계자, 탑의 안내인, 포장 해체왕
+card: newbox | Box::new | let b = Box::new(8); | 값을 힙에 두고 그 주소를 담은 Box를 만든다. 주인 변수가 사라지면 힙의 자리가 저절로 정리된다.
+card: deref | 상자 안의 값 * | let b = Box::new(30);\nlet hp = *b + 4; | *b는 상자 b 안에 든 값이다. 상자와 정수는 타입이 달라 *를 붙여야 셈할 수 있다.
+card: boxmove | 상자의 주인 | open(gem.clone()); | Box는 Copy 타입이 아니라서 넘기면 주인이 옮겨 간다. clone은 힙에 새 자리를 만들어 상자를 복제한다.
+card: dropbox | 일찍 정리하는 drop | drop(b); | 상자의 주인을 넘겨받아 힙의 자리를 바로 정리한다. 그 뒤로는 그 상자를 쓸 수 없다.
+card: boxsize | 상자의 크기 | size_of::<Box<u64>>() | 크기가 정해진 타입을 담은 Box는 주소 하나의 크기다. 64비트 컴퓨터에서는 8바이트다.
+card: recur | 재귀 타입 | struct Room {\n    next: Option<Box<Room>>,\n} | 자기 자신을 필드로 가지는 타입은 Box에 담아야 크기가 정해진다. 마지막 칸에는 None을 넣는다.
+card: dyntrait | Box<dyn 트레이트> | fn make() -> Box<dyn Mob> | 트레이트를 구현한 타입이면 무엇이든 담는 상자다. 크기가 다른 구조체를 한 함수에서 골라 돌려줄 수 있다.
+card: dynvec | 여러 타입의 벡터 | let v: Vec<Box<dyn Mob>>; | 서로 다른 구조체를 상자에 담아 한 벡터에 모은다. 메서드를 부르면 실제로 든 구조체의 것이 실행된다.
+card: dynerr | Box<dyn Error> | Result<i32, Box<dyn Error>> | Error 트레이트를 구현한 오류는 무엇이든 담아 돌려준다. ?를 쓰면 오류가 저절로 상자에 담긴다.
+
+== boxcopy | out | newbox | slime
+say: 함수 안에서 만든 변수는 스택에 놓인다. Box::new(값)은 힙에 자리를 만들어 값을 넣고, 그 자리의 주소를 담은 Box를 돌려준다. C의 malloc과 비슷하지만 free를 적지 않는다. Box의 주인은 하나뿐이라서, 주인이 사라질 때 러스트가 힙의 자리를 정리할 수 있기 때문이다.
+예: let c = Box::new(3); 을 적으면 3은 힙에 있고, 스택의 c에는 주소가 있다. 참조처럼 *c는 c가 가리키는 값 3이다. 안의 값을 바꾸려면 let mut c로 만든다. println!의 {}에 c를 넣으면 주소 대신 안의 값이 나온다.
+정수는 Copy 타입이라 Box::new에 넘기면 값이 복사된다.
+ask: 체력 hp를 상자 b에 넣고 상자 안의 값을 바꾼다. 출력은 무엇일까?
+code:
+let hp = 8;
+let mut b = Box::new(hp);
+*b += 5;
+println!("{}", b);
+println!("{}", hp);
+wrong:
+13\n13
+8\n8
+13\n0
+explain: Box::new(hp)는 8을 복사해 힙에 넣는다. *b += 5는 힙에 있는 8을 13으로 바꾸고, 스택의 hp는 8로 남는다. 13과 13은 b가 hp를 가리킨다고 본 것이고, 8과 8은 *b가 상자에서 꺼낸 복사본이라 상자는 바뀌지 않는다고 본 것이다. 13과 0은 상자에 넣으면 hp가 빈다고 본 것이다.
+
+== boxadd | fill | deref | bat
+say: 상자의 타입은 Box<담긴 값의 타입>으로 적는다. 글자 하나를 담은 상자의 타입은 Box<char>다. 타입은 변수 이름 뒤의 : 다음에 적고, 상자는 Box::new로 만든다.
+상자와 정수는 서로 다른 타입이다. 상자에는 어떤 타입이든 담을 수 있어서, 러스트는 상자 자체에 더하기를 정해 두지 않았다. 그래서 셈을 하려면 *를 붙여 안의 값을 읽어야 한다.
+예: 물약 수를 담은 let c: Box<u8> = Box::new(2); 가 있을 때 *c * 3은 6이다. 앞의 *는 상자 안의 값을, 뒤의 *는 곱하기를 뜻한다. 정수는 읽을 때 복사되므로 상자 안에는 2가 그대로 남는다.
+ask: 상자에 든 체력 30에 4를 더해 34를 출력하도록 빈칸을 채워라.
+code:
+let b: @1@ = @2@(30);
+let hp = @3@ + 4;
+println!("{}", hp);
+tokens: i32 | Box::new | b | Box<i32> | *b
+answer: Box<i32> | Box::new | *b
+hint:
+첫 빈칸은 상자의 타입이고, 둘째 빈칸은 상자를 만드는 함수다.
+4는 상자가 아니라 상자 안의 정수에 더해야 한다.
+explain: b는 i32를 담은 상자이므로 타입이 Box<i32>이고, Box::new(30)으로 만든다. *b는 힙에 있는 30이라서 4를 더하면 34가 된다. b + 4는 상자에 정수를 더하라는 뜻이 되어 컴파일되지 않는다.
+
+== boxgive | fix | boxmove | mimic
+say: Box는 Copy 타입이 아니다. 주소만 복사하면 상자 둘이 힙의 같은 자리를 가리키고, 둘이 사라질 때 그 자리를 두 번 정리하게 되기 때문이다. 그래서 안에 정수가 들었어도 상자를 함수에 넘기면 주인이 옮겨 간다(move).
+넘긴 뒤에 그 상자를 계속 쓰려면 .clone()으로 복제한 상자를 넘긴다. clone은 힙에 새 자리를 만들고 안의 값을 복사해 넣는다.
+예: 상자 cup을 drink(cup.clone()); 으로 넘기면 함수는 복제한 상자를 받고, cup은 원래 상자의 주인으로 남는다.
+오류에서 moved는 주인이 옮겨 갔다는 뜻이고, borrow of moved value는 주인이 옮겨 간 값을 빌려 쓰려 했다는 뜻이다.
+ask: 함수 open과 마지막 출력 줄은 그대로 두고, open 7과 left 7이 차례로 나오게 하려 한다. 고쳐야 할 줄을 골라라.
+code:
+fn open(b: Box<i32>) {
+    println!("open {}", b);
+}
+fn main() {
+    let gem = Box::new(7);
+    open(gem);
+    println!("left {}", gem);
+}
+line: 6
+fixed: open(gem.clone());
+clue: 마지막에 gem을 출력하려 하지만 상자의 주인은 이미 함수의 매개변수로 바뀌었다. 주인이 넘어간 곳을 찾아라.
+explain: open(gem)은 상자의 주인을 b로 옮기고, open이 끝날 때 상자가 정리된다. 그래서 gem을 다시 출력할 수 없었다. open(gem.clone())으로 적으면 복제한 상자만 넘어가므로 open 7과 left 7이 모두 나온다. i32를 바로 넘겼다면 복사되었겠지만, Box는 안에 i32가 들어 있어도 옮겨 간다.
+
+== dropearly | out | dropbox | ghost
+say: 상자가 쓰던 힙의 자리는 주인 변수가 사라지는 곳, 보통 함수의 끝에서 정리된다. 더 일찍 정리하려면 drop(상자)를 부른다. 큰 값을 다 썼을 때 메모리를 바로 돌려주려고 쓴다.
+C의 free와 하는 일이 비슷하지만, drop은 상자의 주인을 넘겨받는다. 그래서 drop 뒤에 상자를 쓰는 코드는 컴파일되지 않는다. 이미 정리된 메모리를 읽는 잘못을 막기 위해서다.
+예: 상자 cup에 drop(cup); 을 한 다음 println!("{}", cup); 을 적으면 컴파일 오류가 난다.
+drop이 정리하는 것은 상자와 그 안의 값뿐이다.
+ask: 상자에서 읽은 값으로 셈을 한 뒤 상자를 정리한다. 출력은 무엇일까?
+code:
+let hp = 20;
+let b = Box::new(hp);
+let sum = *b + 5;
+drop(b);
+println!("{}", sum);
+println!("{}", hp);
+wrong:
+5\n20
+25\n0
+25\n25
+explain: sum에는 20 + 5를 셈한 결과 25가 따로 담긴다. 상자에는 hp의 20이 복사되어 들어갔으므로, 상자를 정리해도 hp는 20이다. 5와 20은 sum이 상자를 계속 들여다보다가 안의 값이 0이 되면 0 + 5로 바뀐다고 본 것이다. 25와 0은 hp가 상자와 함께 정리된다고 본 것이고, 25와 25는 *b + 5가 hp를 바꾼다고 본 것이다.
+
+== boxbytes | out | boxsize | spider
+say: 컴파일러는 스택에 자리를 잡으려고 타입마다 크기를 바이트로 정해 둔다. u8은 1바이트, u64는 8바이트다. 배열은 원소의 크기에 개수를 곱한다.
+크기가 정해진 타입을 담은 Box의 크기는 주소 하나의 크기와 같다. 값은 힙에 있고 상자에는 주소만 있기 때문이다. 64비트 컴퓨터에서 주소는 8바이트다.
+size_of::<타입>()은 타입의 크기를 돌려주는 함수이고 C의 sizeof와 하는 일이 같다. ::< > 안에는 함수에 알려 줄 타입을 적는다.
+예: size_of::<[u8; 30]>()은 30이고, size_of::<Box<[u8; 30]>>()은 8이다.
+구조체의 크기는 필드의 크기로 셈한다. 모든 필드가 8바이트이면 필드 사이에 빈 바이트가 없어서 그대로 더하면 된다.
+ask: 64비트 컴퓨터에서 배열의 크기와 구조체 Bag의 크기를 출력한다. 출력은 무엇일까?
+code:
+use std::mem::size_of;
+struct Bag {
+    gold: u64,
+    map: Box<[u8; 90]>,
+}
+fn main() {
+    println!("{}", size_of::<[u8; 90]>());
+    println!("{}", size_of::<Bag>());
+}
+wrong:
+90\n98
+90\n8
+8\n16
+explain: 배열은 1바이트짜리 90개이므로 90이다. Bag에는 u64의 8바이트와 상자의 8바이트가 들어 있어 16이다. 배열 90바이트는 힙에 놓이므로 Bag의 크기에 들어가지 않는다. 90과 98은 상자 안의 배열까지 더한 것이고, 90과 8은 gold를 빼고 상자만 센 것이다. 8과 16은 배열 타입을 주소 하나로 본 것이다.
+
+== whybox | pick | recur | skull
+say: 필드의 타입에 자기 자신이 들어 있는 타입을 재귀 타입이라고 한다. 방 다음에 방이 이어지는 던전처럼 길이가 정해지지 않은 것을 나타낼 때 쓴다.
+컴파일러는 구조체의 크기를 필드의 크기로 셈한다. 필드가 Option<T>이면 안에 T 하나를 담을 자리를 마련한다. Some과 None 가운데 무엇이 들어올지 컴파일할 때는 알 수 없어서, 어느 쪽이 들어와도 되는 크기로 정한다.
+예: Option<[u8; 50]>은 Some일 때와 None일 때 모두 50바이트가 넘는 자리를 쓴다.
+ask: 마지막 방의 next에 None을 넣으면 방은 끝난다. 그런데도 이 코드가 컴파일되지 않는 까닭은 무엇일까?
+code:
+struct Room {
+    id: i32,
+    next: Option<Room>,
+}
+fn main() {}
+goal: none
+right: Room의 크기를 셈하려면 Room의 크기가 다시 필요하다
+wrong:
+None이 들어가면 next의 크기가 0으로 바뀐다
+Option에는 직접 만든 구조체를 담을 수 없다
+id와 next의 크기가 달라 한 구조체에 둘 수 없다
+explain: next는 Room 하나를 담을 자리를 마련해야 하고, 그 Room 안에 또 next가 있다. 그래서 크기를 셈하는 일이 끝나지 않는다. next를 Option<Box<Room>>으로 바꾸면 next에는 다음 방의 주소만 들어가고, 주소의 크기는 정해져 있으므로 Room의 크기가 정해진다. None이 들어가도 next의 크기는 같고, Option에는 구조체를 담을 수 있으며, 필드의 크기는 서로 달라도 된다.
+
+== roomlink | order | recur | goblin
+say: 재귀 타입에서는 자기 자신을 Box에 담아 필드로 둔다. C에서 struct Node *next로 다음 칸의 주소를 두는 것과 같다. 상자의 크기가 정해져 있어 컴파일러가 전체 크기를 셈할 수 있다. 상자는 늘 값을 가리키므로, 다음 칸이 없을 수 있다는 것은 Option으로 나타낸다.
+예: 기차의 칸을 struct Car { no: i32, next: Option<Box<Car>> }로 만든다고 하자. 맨 뒤 칸 t의 next에는 None을 넣는다. let p = Box::new(t); 로 상자에 담으면 앞 칸의 next에 Some(p)를 넣을 수 있다.
+앞 칸을 h라고 하면, if let Some(c) = &h.next는 다음 칸이 있을 때 그 상자를 빌려 c라고 부른다. c.no처럼 점을 찍으면 상자 안의 필드를 바로 읽는다.
+ask: 1번 방 다음에 9번 방이 이어지게 만들어 1과 9가 차례로 출력되도록 줄을 놓아라.
+code:
+struct Room {
+    id: i32,
+    next: Option<Box<Room>>,
+}
+fn main() {
+    @@
+    println!("{}", a.id);
+    if let Some(r) = &a.next {
+        println!("{}", r.id);
+    }
+}
+blocks:
+let z = Room { id: 9, next: None };
+let b = Box::new(z);
+let a = Room { id: 1, next: Some(b) };
+decoy: let b = Some(z);
+hint:
+앞 방을 만들 때는 다음 방이 든 상자가 이미 있어야 한다.
+next의 타입은 Option<Box<Room>>이므로 방을 상자에 담아야 한다.
+explain: 9번 방 z를 먼저 만들고 상자 b에 담은 다음, 1번 방 a의 next에 Some(b)를 넣는다. a.next를 따라가면 상자 안의 9번 방이 나온다. let b = Some(z); 를 쓰면 b에 상자가 없고 Some이 두 겹이 되어 next의 타입과 맞지 않는다.
+
+== dynmake | fill | dyntrait | bat
+say: 한 함수가 때에 따라 다른 구조체를 돌려줘야 할 때가 있다. 구조체마다 크기가 달라서 반환 타입에 트레이트만 적으면 컴파일러가 결과를 받을 자리의 크기를 정하지 못한다. 값을 힙에 두고 상자를 돌려주면 크기가 정해진다.
+이때 반환 타입은 Box<dyn 트레이트>로 적는다. dyn은 뒤에 오는 이름이 구조체가 아니라 트레이트라는 표시다. 이 상자에는 그 트레이트를 구현한 타입이면 무엇이든 담을 수 있다.
+예: Cat과 Dog가 트레이트 Pet을 구현했다고 하자. fn adopt(n: i32) -> Box<dyn Pet> 은 Box::new(Cat)이나 Box::new(Dog)를 돌려줄 수 있다.
+14장에서 배운 impl 트레이트 반환은 실제 타입이 하나여야 해서 이럴 때 쓸 수 없다.
+ask: make는 받은 수가 9보다 크면 King을, 아니면 Bat을 돌려준다. King의 체력 90이 출력되도록 빈칸을 채워라.
+code:
+trait Mob {
+    fn hp(&self) -> i32;
+}
+struct Bat;
+struct King;
+impl Mob for Bat {
+    fn hp(&self) -> i32 { 5 }
+}
+impl Mob for King {
+    fn hp(&self) -> i32 { 90 }
+}
+fn make(n: i32) -> @1@ {
+    if n > 9 { @2@ }
+    else { Box::new(Bat) }
+}
+fn main() {
+    println!("{}", make(10).hp());
+}
+tokens: King | dyn Mob | Box::new(King) | impl Mob | Box<dyn Mob>
+answer: Box<dyn Mob> | Box::new(King)
+hint:
+King과 Bat은 타입이 다르므로 둘을 모두 담을 수 있는 반환 타입이 필요하다.
+else 쪽에서 Bat을 어떻게 돌려주는지 보고 King을 같은 방법으로 돌려준다.
+explain: Box<dyn Mob>에는 Mob을 구현한 King과 Bat이 모두 들어갈 수 있다. make(10)은 10이 9보다 커서 King이 든 상자를 돌려주고, hp()는 90을 돌려준다. dyn Mob만 적으면 크기를 알 수 없고, impl Mob은 King과 Bat 가운데 한 타입만 돌려줄 수 있어 컴파일되지 않는다.
+
+== mobvec | out | dynvec | slime
+say: 벡터의 원소는 모두 같은 타입이어야 한다. 원소의 크기가 같아야 몇 번째 원소가 어디에 있는지 셈할 수 있기 때문이다. 서로 다른 구조체를 한 벡터에 모으려면 Vec<Box<dyn 트레이트>>를 쓴다. 안에 든 구조체가 달라도 상자의 타입과 크기는 같다.
+상자에 점을 찍어 메서드를 부르면 실제로 든 구조체의 메서드가 실행된다. 그 구조체가 메서드를 따로 만들지 않았으면 트레이트에 적힌 기본 메서드가 실행된다.
+예: 벡터 pets에 Cat과 Dog의 상자를 담고 for p in &pets 안에서 p.cry()를 부른다고 하자. 첫 바퀴에는 Cat의 cry가, 다음 바퀴에는 Dog의 cry가 실행된다.
+ask: Bat과 King을 한 벡터에 담고 공격력을 차례로 출력한다. 출력은 무엇일까?
+code:
+trait Mob {
+    fn atk(&self) -> i32 { 2 }
+}
+struct Bat;
+struct King { lv: i32 }
+impl Mob for Bat {}
+impl Mob for King {
+    fn atk(&self) -> i32 { self.lv * 3 }
+}
+fn main() {
+    let v: Vec<Box<dyn Mob>> = vec![
+        Box::new(Bat),
+        Box::new(King { lv: 4 }),
+    ];
+    for m in &v {
+        println!("{}", m.atk());
+    }
+}
+wrong:
+2\n2
+2\n4
+12\n12
+explain: Bat은 atk를 따로 만들지 않아 기본 메서드의 2를 돌려준다. King은 자기 atk가 있으므로 4 * 3 = 12를 돌려준다. 2와 2는 타입이 dyn Mob이면 트레이트의 기본 메서드만 실행된다고 본 것이고, 2와 4는 lv에 3을 곱하지 않은 것이다. 12와 12는 King의 atk가 트레이트의 기본 메서드를 바꿔 버린다고 본 것이다.
+
+== errfix | fix | dynerr | mimic
+say: 한 함수에서 나는 오류의 타입은 여러 가지일 수 있다. 반환 타입을 Result<i32, Box<dyn Error>>로 적으면 Error 트레이트를 구현한 오류를 무엇이든 돌려줄 수 있다. 오류마다 크기가 다르므로 상자에 담는 것이다.
+직접 만든 구조체를 오류로 쓰려면 Debug와 Display를 구현하고 impl Error for 이름 {} 을 적는다. Display의 write!에 적은 글이 오류를 출력할 때 나온다.
+예: 구조체 Fire를 오류로 만들었으면 Err(Box::new(Fire))로 돌려준다.
+unwrap_err()는 unwrap과 반대로 Err 안의 값을 꺼낸다.
+오류에서 mismatched types는 타입이 맞지 않는다는 뜻이다. expected 뒤에는 필요한 타입이, found 뒤에는 실제로 적은 타입이 나온다.
+ask: open은 열쇠가 없어 늘 실패하는 함수다. 나중에 다른 오류를 함께 돌려줄 수 있게 반환 타입은 그대로 두고, no key가 출력되게 하려 한다. 고쳐야 할 줄을 골라라.
+code:
+use std::error::Error;
+use std::fmt;
+#[derive(Debug)]
+struct NoKey;
+impl Error for NoKey {}
+impl fmt::Display for NoKey {
+    fn fmt(&self, f: &mut fmt::Formatter)
+        -> fmt::Result {
+        write!(f, "no key")
+    }
+}
+fn open() -> Result<i32, Box<dyn Error>> {
+    Err(NoKey)
+}
+fn main() {
+    let e = open().unwrap_err();
+    println!("{}", e);
+}
+line: 13
+fixed: Err(Box::new(NoKey))
+clue: open의 반환 타입에는 오류를 상자에 담는다고 적혀 있는데, 실제로는 구조체가 상자 없이 나간다. 오류를 돌려주는 곳을 찾아라.
+explain: 반환 타입의 오류 자리는 Box<dyn Error>인데 NoKey를 그대로 넣어 타입이 맞지 않았다. Box::new(NoKey)로 감싸면 NoKey가 Error를 구현했으므로 Box<dyn Error> 자리에 들어간다. main이 꺼낸 e를 출력하면 Display에 적은 no key가 나온다.
+
+== bosslist | out | recur | boss!
+say: 포장 대장: "상자를 상자에 넣고, 그 상자를 또 상자에 넣었다. 무엇부터 나올지 맞혀 봐라!"
+let mut top = None; 은 아직 상자가 없다는 뜻이다. 새 칸의 next에 top을 넣으면 그때까지 만든 상자의 주인이 새 칸으로 옮겨 간다. 그 칸을 상자에 담아 다시 top에 넣는다. 상자의 주인은 하나뿐이라서 주소를 베끼지 않고 이렇게 옮긴다.
+while let Some(p) = top은 top에 상자가 있는 동안 그 상자를 p로 꺼낸다. 이어서 top = p.next; 를 하면 그 칸이 가지고 있던 다음 상자가 top으로 옮겨 간다.
+예: 칸을 하나만 만들었다면 그 칸의 next는 처음에 top에 있던 None이다. 칸을 꺼내고 next를 top에 넣으면 top이 None이 되어 반복이 끝난다.
+ask: 번호 2, 5, 9인 칸을 차례로 만들고, top에서부터 하나씩 꺼낸다. 출력은 무엇일까?
+code:
+struct Pack {
+    id: i32,
+    next: Option<Box<Pack>>,
+}
+fn main() {
+    let mut top = None;
+    for n in [2, 5, 9] {
+        let p = Pack { id: n, next: top };
+        top = Some(Box::new(p));
+    }
+    while let Some(p) = top {
+        println!("{}", p.id);
+        top = p.next;
+    }
+}
+wrong:
+2\n5\n9
+9
+9\n5
+explain: 2번 칸이 5번 칸의 next로 들어가고, 5번 칸이 9번 칸의 next로 들어간다. top은 마지막에 만든 9번 칸을 가지므로 9, 5, 2 차례로 나온다. 2, 5, 9는 먼저 만든 칸이 먼저 나온다고 본 것이다. 9만 나온다고 보면 top에 새 상자를 넣을 때 앞 상자가 사라진다고 여긴 것이다. 9, 5는 next가 None인 2번 칸을 출력하지 않는다고 본 것이다.
+
+== bossswap | order | dynvec | boss!
+say: 포장 대장: "겉은 모두 같은 상자다. 속에 든 놈을 바꿔 놓으면 너는 모를 것이다!"
+Box<dyn Mob>을 담는 벡터에서는 한 칸에 든 상자를 다른 구조체가 든 상자로 바꿀 수 있다. 칸에는 상자만 놓이므로 안에 든 구조체의 크기가 달라도 칸의 크기는 그대로이기 때문이다.
+vec![]는 빈 벡터를 만든다. v[0] = 새 상자; 를 적으면 첫 칸의 옛 상자는 정리되고 새 상자가 들어간다. 빈 벡터에서 v[0]을 쓰면 패닉이 나므로 먼저 push로 칸을 만들어야 한다.
+예: pets.push(Box::new(Cat)); 다음에 pets[0] = Box::new(Dog); 를 하면 pets[0]에서 부르는 메서드는 Dog의 것이 된다. 상자에 담지 않은 Dog는 칸의 타입과 달라 넣을 수 없다.
+ask: 첫 칸에 Bat을 넣어 공격력 3을 출력하고, 같은 칸을 공격력 20인 King으로 바꿔 20을 출력하도록 줄을 차례로 놓아라. 마지막 출력 줄은 이미 있다.
+code:
+trait Mob {
+    fn atk(&self) -> i32;
+}
+struct Bat;
+struct King(i32);
+impl Mob for Bat {
+    fn atk(&self) -> i32 { 3 }
+}
+impl Mob for King {
+    fn atk(&self) -> i32 { self.0 }
+}
+fn main() {
+    let mut v: Vec<Box<dyn Mob>> = vec![];
+    @@
+    println!("{}", v[0].atk());
+}
+blocks:
+v.push(Box::new(Bat));
+println!("{}", v[0].atk());
+v[0] = Box::new(King(20));
+decoy: v[0] = King(20);
+hint:
+빈 벡터에는 첫 칸이 없으므로 칸부터 만들어야 한다.
+Bat의 공격력은 King으로 바꾸기 전에 출력해야 한다.
+explain: push로 Bat이 든 상자를 넣고 3을 출력한 다음, 첫 칸을 King이 든 상자로 바꾼다. 마지막 줄의 v[0].atk()는 그때 칸에 든 King의 메서드를 실행해 20을 출력한다. King(20)을 상자 없이 넣으면 타입이 Box<dyn Mob>이 아니라서 컴파일되지 않는다.
+
+== bosserror | out | dynerr | boss!
+say: 포장 대장: "숫자가 아니어도, 너무 커도 좋다. 어떤 오류든 내 상자에 담긴다!"
+?는 결과가 Ok이면 안의 값을 꺼내고, Err이면 그 오류를 돌려주면서 함수를 끝낸다. 반환 타입의 오류 자리가 Box<dyn Error>이면 ?가 오류를 상자에 담아 준다. 오류의 타입이 여러 가지여도 반환 타입은 하나로 정해진다.
+글자로 오류를 만들 때는 into를 쓴다. 필요한 타입이 Box<dyn Error>이므로 into가 글자를 그 상자로 바꾼다.
+예: return Err("lost".into()); 로 돌려준 오류를 {}로 출력하면 lost가 나온다.
+숫자가 아닌 글자를 parse로 정수로 바꾸려 하면 Err가 나온다. 이 오류를 {}로 출력하면 invalid digit found in string이 나온다.
+코드의 type Res는 긴 반환 타입에 붙인 짧은 이름이다.
+ask: 글자 4, x, 12를 차례로 read에 넘기고 결과를 출력한다. 출력은 무엇일까?
+code:
+use std::error::Error;
+type Res = Result<i32, Box<dyn Error>>;
+fn read(s: &str) -> Res {
+    let n: i32 = s.parse()?;
+    if n > 9 {
+        return Err("too big".into());
+    }
+    Ok(n * 2)
+}
+fn main() {
+    for s in ["4", "x", "12"] {
+        match read(s) {
+            Ok(n) => println!("{}", n),
+            Err(e) => println!("{}", e),
+        }
+    }
+}
+wrong:
+8\ninvalid digit found in string
+8\ninvalid digit found in string\n24
+8\n0\ntoo big
+explain: 4는 9보다 크지 않아 4 * 2 = 8이 나온다. x는 parse에서 Err가 되어 ?가 read를 끝내고, 12는 9보다 커서 too big 오류가 된다. 타입이 다른 두 오류가 같은 Box<dyn Error>에 담겨 main의 Err 쪽에서 출력된다. 두 줄만 나온다고 보면 ?가 main의 반복까지 끝낸다고 여긴 것이다. 24가 나온다고 보면 return Err 뒤에 함수가 계속된다고 여긴 것이다. 0이 나온다고 보면 C의 atoi처럼 바꾸지 못한 글자가 0이 된다고 여긴 것이다.

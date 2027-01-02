@@ -1,0 +1,273 @@
+# 4 | 소유권 금고 | 열쇠 수집가
+copy: 소유권 금고에서는 값마다 주인이 하나뿐이고, 다른 변수는 값을 빌리거나 넘겨받아야 한다. 빌리고 넘기고 복제하는 법을 익혀 열쇠 수집가가 가져간 열쇠를 되찾는다.
+titles: 빌리는 견습생, 참조 사냥꾼, 금고 문지기, 주인 추적자, 복제 기술자, 소유권 수호자
+card: ref | 참조 & | let r = &hp;\nprintln!("{}", *r); | &는 주인을 그대로 두고 값을 빌린다. 참조 앞의 *는 참조가 가리키는 값을 뜻한다.
+card: mutref | 가변 참조 &mut | let r = &mut hp;\n*r += 5; | 가변 참조로는 빌린 값을 바꿀 수 있다. 원래 변수에 mut가 있어야 만들 수 있다.
+card: borrow | 빌리기 규칙 | let a = &hp;\nlet b = &hp; | 같은 때에 읽는 참조 여럿 또는 바꾸는 참조 하나만 둘 수 있다. 빌린 상태는 참조를 마지막으로 쓴 줄에서 끝난다.
+card: dangle | 사라진 값의 참조 | fn make() -> String | 함수 안의 변수는 함수가 끝나면 사라지므로 그 참조를 돌려줄 수 없다. 값 자체를 돌려주면 부른 쪽 변수가 새 주인이 된다.
+card: move | 소유권 이동 | let bag = key; | String을 다른 변수에 넣거나 함수에 넘기면 주인이 옮겨 간다. 그 뒤로는 앞 변수를 쓸 수 없다.
+card: fnref | 참조를 받는 함수 | fn size(s: &String)\nsize(&name); | 함수가 값을 빌려 읽기만 한다. 주인은 부른 쪽에 남는다.
+card: fnmut | 가변 참조를 받는 함수 | fn tag(s: &mut String)\ntag(&mut name); | 함수가 부른 쪽의 값을 직접 바꾼다. 부르는 줄에 &mut를 적어야 한다.
+card: copy | Copy 타입 | let a = 3;\nlet b = a; | 정수, 실수, bool, char는 넣거나 넘길 때 값이 복사된다. 그래서 앞 변수를 계속 쓸 수 있다.
+card: clone | 복제 clone | let u = t.clone(); | String을 통째로 복제해 새 값을 만든다. 메모리와 시간이 들므로 읽기만 할 때는 참조를 쓴다.
+
+== tworefs | out | ref | slime
+say: 러스트의 값에는 주인인 변수가 하나씩 있다. 변수 앞에 &를 붙이면 주인은 그대로 두고 값을 빌린다(borrow). 이렇게 만든 것이 참조다. 참조 앞에 *를 붙이면 참조가 가리키는 값을 뜻한다.
+예: let gem = 3; 다음에 let r = &gem; 을 적으면 *r은 3이고, gem은 여전히 3이다.
+읽는 참조는 여러 개 만들 수 있다. 아무도 값을 바꾸지 않아서 여럿이 함께 읽어도 값이 어긋나지 않기 때문이다.
+C의 포인터와 기호가 같지만, 이미 사라진 값을 가리키는 참조는 러스트 컴파일러가 미리 막는다.
+ask: 공격력 atk를 참조 a와 b가 빌려 읽는다. 출력은 무엇일까?
+code:
+let atk = 7;
+let a = &atk;
+let b = &atk;
+println!("{}", *a + *b);
+println!("{}", atk);
+wrong:
+14\n14
+14\n0
+7\n7
+explain: a와 b는 모두 atk의 7을 가리키므로 *a + *b는 7 + 7 = 14다. 빌려서 읽기만 했으므로 atk는 그대로 7이다. 14와 14는 더한 결과가 atk에 들어간다고 본 것이고, 14와 0은 값을 빌려주면 atk가 빈다고 본 것이다. 7과 7은 두 참조가 같은 값을 가리키니 한 번만 더한다고 본 것이다.
+
+== mutfill | fill | mutref | bat
+say: &로 만든 참조로는 값을 읽을 수만 있다. 빌린 값을 바꾸려면 &mut로 가변 참조를 만든다.
+예: 금화 수 gold가 1일 때 let g = &mut gold; 을 적으면 g는 gold를 빌린 가변 참조다. 이어서 *g = 6; 을 적으면 gold는 6이 된다.
+g는 숫자가 아니라 참조이므로, *를 빼고 g에 숫자를 넣거나 더하면 컴파일되지 않는다. 더한 결과를 다시 넣는 +=는 C와 같다.
+원래 변수에 mut가 있어야 &mut로 빌릴 수 있다. 바꾸지 않기로 한 변수의 값이 참조를 거쳐 바뀌는 일을 막기 위해서다.
+ask: 가변 참조로 체력 30에 15를 더해 45를 출력하도록 빈칸을 채워라.
+code:
+let @1@ hp = 30;
+let r = @2@ hp;
+@3@ += 15;
+println!("{}", hp);
+tokens: mut | &mut | & | *r | r
+answer: mut | &mut | *r
+hint:
+첫 빈칸에는 나중에 값이 바뀔 변수라는 표시가 들어간다.
+15는 참조가 아니라 참조가 가리키는 숫자에 더해야 한다.
+explain: hp의 값이 바뀌므로 let mut로 만들고, 값을 바꿀 참조이므로 &mut로 빌린다. *r은 r이 가리키는 hp의 값이라서 *r += 15를 하면 hp가 45가 된다. &로 빌리면 읽을 수만 있어 더하는 줄에서 막힌다.
+
+== deref | out | mutref | goblin
+say: 가변 참조를 거쳐 바꾼 값은 주인 변수에 바로 남는다. 참조는 값을 베껴 둔 것이 아니라 주인의 값을 가리키기 때문이다.
+*h += 2처럼 대입이 있으면 주인의 값이 바뀐다. *h - 1처럼 계산만 하면 주인의 값은 바뀌지 않는다. *h *= 3에서 앞의 *는 참조가 가리키는 값을 뜻하고, 뒤의 *=는 C처럼 곱한 결과를 다시 넣으라는 뜻이다.
+예: 체력 4를 가리키는 가변 참조 h로 *h += 2를 하면 체력은 6이 된다. 그다음 *h - 1을 출력하면 5가 나오지만 체력은 그대로 6이다.
+ask: 가변 참조 r로 금화 수를 바꾼 뒤 두 번 출력한다. 출력은 무엇일까?
+code:
+let mut gold = 10;
+let r = &mut gold;
+*r += 5;
+*r *= 2;
+println!("{}", *r + 1);
+println!("{}", gold);
+wrong:
+31\n31
+31\n10
+21\n20
+explain: gold는 10에서 5를 더해 15가 되고, 2를 곱해 30이 된다. *r + 1은 31을 계산해 출력할 뿐이라서 gold는 30으로 남는다. 31과 31은 *r + 1이 gold를 바꾼다고 본 것이고, 31과 10은 r이 gold를 베낀 값이라고 본 것이다. 21과 20은 5와 2를 먼저 곱한 10을 더했다고 본 것이다.
+
+== borrowfix | fix | borrow | mimic
+say: 같은 값을 빌릴 때는 규칙이 있다. 읽는 참조는 한꺼번에 여럿 둘 수 있다. 바꾸는 참조는 하나만 둘 수 있고, 그동안 읽는 참조를 함께 쓸 수 없다. 읽는 도중에 값이 바뀌면 프로그램이 틀린 값을 쓰게 되기 때문이다.
+참조는 만든 줄부터 마지막으로 쓴 줄까지 빌린 상태다. 만든 뒤로 한 번도 쓰지 않는 참조는 만든 줄에서 빌리기가 끝난다.
+예: gem을 빌리는 가변 참조 a와 b를 차례로 만든 다음 a로 값을 바꾸면 컴파일되지 않는다. a를 다 쓰기 전에 b를 만들었기 때문이다.
+오류에서 borrow는 빌린다, mutable은 바꿀 수 있다, immutable은 읽기만 한다는 뜻이다.
+ask: 체력 30에서 12만큼 공격받은 뒤의 체력 18을 출력하려 한다. 고쳐야 할 줄을 골라라.
+code:
+let mut hp = 30;
+let see = &hp;
+let hit = &mut hp;
+*hit -= 12;
+println!("{}", see);
+line: 5
+fixed: println!("{}", hp);
+clue: 읽는 참조 see를 공격한 뒤에 다시 써서 컴파일이 막혔다. 바뀐 체력을 어느 변수에서 읽어야 하는지 찾아라.
+explain: see를 출력에 쓰면 see는 그때까지 hp를 빌린 상태이므로, 그 사이에 가변 참조 hit을 만들 수 없다. 출력에 hp를 쓰면 see는 만든 뒤로 쓰이지 않아 hit과 겹치지 않는다. hit은 체력을 줄인 줄에서 끝나므로 주인 hp를 읽어 18을 출력할 수 있다.
+
+== borroworder | order | borrow | spider
+say: 컴파일러는 참조가 실제로 쓰이는 줄을 보고 빌린 상태가 언제 끝나는지 정한다. 다시 쓰지 않을 참조는 값이 바뀌어도 틀린 값을 읽을 일이 없으므로, 마지막으로 쓴 줄에서 빌리기가 끝난다.
+예: 물약 수 cup을 읽는 참조 a를 만들어 출력까지 마친 뒤에 가변 참조 c를 만들면 컴파일된다. a를 쓰는 줄과 c를 쓰는 줄이 겹치지 않기 때문이다. c를 만들고 a를 만든 다음 c로 값을 바꾸면 둘이 겹쳐서 막힌다.
+ask: 금화 50에 가변 참조로 20을 더한 뒤, 읽는 참조로 70을 출력하도록 줄을 차례로 놓아라.
+code:
+let mut gold = 50;
+@@
+blocks:
+let r = &mut gold;
+*r += 20;
+let see = &gold;
+println!("{}", see);
+decoy: r += 20;
+hint:
+20은 참조가 아니라 참조가 가리키는 값에 더한다.
+가변 참조를 쓰는 줄과 읽는 참조를 쓰는 줄이 겹치면 안 된다.
+explain: r은 *r += 20에서 마지막으로 쓰이므로 그 줄에서 빌리기가 끝난다. 그 뒤에 만든 see는 바뀐 gold를 읽어 70을 출력한다. see를 먼저 만들고 r로 값을 바꾼 뒤 see를 출력하면 두 참조가 겹쳐 컴파일되지 않는다.
+
+== dangling | pick | dangle | ghost
+say: 함수 안에서 만든 변수는 함수가 끝나면 사라지고, 그 변수가 주인인 값은 메모리에서 정리된다. 참조는 값을 빌릴 뿐이라서 값을 살려 두지 못한다. 그래서 러스트는 함수 안의 변수를 가리키는 참조를 돌려주지 못하게 한다.
+예: 함수 안에 let gem = 3; 이 있을 때 &gem을 돌려주면 컴파일되지 않는다. gem을 돌려주면 숫자 3이 부른 쪽으로 넘어가므로 컴파일된다.
+C에서는 지역 변수의 주소를 돌려주는 코드가 컴파일된 뒤 실행 중에 문제를 일으킬 수 있다.
+&String은 String을 가리키는 참조의 타입이다.
+ask: 이 코드는 컴파일되지 않는다. main에서 iron을 출력하려면 make를 어떻게 고쳐야 할까?
+code:
+fn make() -> &String {
+    let key = String::from("iron");
+    &key
+}
+fn main() {
+    let k = make();
+    println!("{}", k);
+}
+goal: none
+right: 반환 타입을 String으로 바꾸고 key를 돌려준다
+wrong:
+반환 타입을 &mut String으로 바꾸고 &mut key를 돌려준다
+&key를 변수 r에 담은 다음 r을 돌려준다
+let mut key로 바꾸고 &key를 그대로 돌려준다
+explain: key는 make가 끝날 때 사라지므로 key를 가리키는 참조는 돌려줄 수 없다. String 자체를 돌려주면 main의 k가 새 주인이 되어 값이 남는다. 참조를 r에 담거나 mut를 붙이는 방법으로는 key가 사라지는 것을 막지 못한다.
+
+== movefix | fix | move | skull
+say: String의 글자는 힙에 있고, 주인 변수가 사라질 때 정리된다. 주인이 둘이면 같은 메모리를 두 번 정리하게 된다. C에서 free를 두 번 부르는 것과 같은 잘못이다. 그래서 러스트는 주인을 하나만 두고, String을 다른 변수에 넣으면 주인이 옮겨 간다(move). 그 뒤로는 앞 변수를 쓸 수 없다. 문제를 맞힌 뒤 프로그램이 도는 그림에서는 주인이 옮겨 간 변수에 "옮겨 감"이라고 나온다.
+예: String의 주인이 cup일 때 let jar = cup; 을 적으면 주인은 jar로 바뀐다. let jar = &cup; 을 적으면 빌리기만 하므로 cup이 계속 주인이다.
+오류에서 moved value는 주인이 옮겨 간 값이고, borrow는 빌리기다. println!은 값을 빌려서 읽는다.
+ask: key가 계속 String의 주인이어야 하고, 출력하는 두 줄은 그대로 둔다. bag gold와 key gold가 차례로 나오도록 고칠 줄을 골라라.
+code:
+let key = String::from("gold");
+let bag = key;
+println!("bag {}", bag);
+println!("key {}", key);
+line: 2
+fixed: let bag = &key;
+clue: key를 출력하려고 하지만 String의 주인은 이미 bag이다. 주인이 바뀐 곳을 찾아라.
+explain: let bag = key; 에서 String의 주인이 bag으로 옮겨 가서 key를 출력할 수 없었다. &key로 빌리면 key가 계속 주인이고 bag은 같은 글자를 가리키므로, bag gold와 key gold가 모두 나온다.
+
+== fnread | fill | fnref | goblin
+say: 함수에 String을 그대로 넘기면 주인이 함수의 매개변수로 옮겨 간다. 함수가 끝나면 매개변수가 사라지면서 String이 정리되므로, 부른 쪽에서는 그 변수를 더 쓸 수 없다.
+읽기만 하는 함수는 참조를 받게 한다. 매개변수의 타입을 &String으로 적고, 부를 때 변수 앞에 &를 붙인다. 빌린 값은 함수가 끝날 때 정리되지 않고 주인은 부른 쪽에 남는다.
+예: 금화 수를 빌려 읽는 함수를 fn show(g: &i32)로 만들었다면, 부를 때는 show(&gold); 을 적는다. &i32는 i32를 가리키는 참조의 타입이다.
+값 뒤에 점을 찍어 부르는 함수를 메서드라고 한다. d가 String을 가리키는 참조일 때도 d.len()으로 길이를 얻는다. 점을 찍으면 러스트가 참조가 가리키는 값을 찾아가므로 *를 쓰지 않는다.
+ask: 함수가 이름의 길이를 출력하고, main이 같은 이름을 다시 출력한다. len 6과 goblin이 차례로 나오도록 빈칸을 채워라.
+code:
+fn size(s: @1@) {
+    println!("len {}", s.len());
+}
+fn main() {
+    let name = String::from("goblin");
+    size(@2@);
+    println!("{}", name);
+}
+tokens: &String | String | &name | name
+answer: &String | &name
+hint:
+함수를 부른 뒤에 main이 name을 다시 쓴다.
+매개변수의 타입에 &가 있으면 넘기는 값에 &를 붙여야 한다.
+explain: size는 &String을 받아 길이 6을 읽기만 하고, 주인은 main의 name으로 남는다. 그래서 함수가 끝난 뒤 goblin을 출력할 수 있다. String과 name을 고르면 주인이 함수로 옮겨 가서 마지막 출력이 컴파일되지 않는다.
+
+== fnchange | order | fnmut | slime
+say: 함수가 부른 쪽의 String을 바꾸게 하려면 매개변수의 타입을 &mut String으로 적고, 부를 때 &mut를 붙여 넘긴다. C에서는 f(&x)만 보고 함수가 x를 바꾸는지 알 수 없다. 러스트는 부르는 줄에 &mut를 적게 해서 값이 바뀔 수 있는 곳을 드러낸다.
+push_str은 String 끝에 글자를 덧붙이는 메서드다. 점을 찍으면 러스트가 참조가 가리키는 값을 찾아가므로 *를 쓰지 않는다.
+예: fn mark(d: &mut String) 안에서 d.push_str("!"); 를 한다고 하자. door에 gate가 들어 있을 때 mark(&mut door); 로 부르면 door는 gate!가 된다.
+ask: tag는 이름 뒤에 글자를 붙이는 함수다. slime-red와 slime-red-king이 차례로 출력되도록 줄을 놓아라. 마지막 출력 줄은 이미 있다.
+code:
+fn tag(s: &mut String, t: &str) {
+    s.push_str(t);
+}
+fn main() {
+    let mut name = String::from("slime");
+    @@
+    println!("{}", name);
+}
+blocks:
+tag(&mut name, "-red");
+println!("{}", name);
+tag(&mut name, "-king");
+decoy: tag(&name, "-red");
+hint:
+tag는 가변 참조를 받는 함수다.
+첫 출력에는 -red만 붙어 있어야 한다.
+explain: 첫 tag가 name을 slime-red로 바꾸고, 그 값을 출력한 다음 둘째 tag가 -king을 덧붙인다. tag는 name을 빌려서 바꾸므로 함수가 끝나도 주인은 main의 name이다. &name은 읽는 참조라서 &mut String 자리에 넘길 수 없다.
+
+== copytwice | out | copy | bat
+say: 정수, 실수, 참과 거짓을 담는 bool, char는 Copy 타입이다. Copy 타입의 값을 다른 변수에 넣거나 함수에 넘기면 주인이 옮겨 가지 않고 값이 복사된다. 크기가 작아 복사하기 쉽고, 힙을 쓰지 않아 두 번 정리할 메모리가 없기 때문이다. String은 Copy 타입이 아니다.
+예: let a = 3; 다음에 let b = a; 를 적으면 a와 b를 모두 출력할 수 있다.
+매개변수 앞에 mut를 적으면 함수 안에서 그 변수의 값을 바꿀 수 있다. fn f(mut k: i32)의 k는 참조가 아니라 넘겨받은 값을 담는 새 변수이고, 함수를 부를 때마다 새로 생긴다.
+ask: 체력 hp를 같은 함수에 두 번 넘긴다. 출력은 무엇일까?
+code:
+fn hit(mut n: i32) {
+    n -= 8;
+    println!("in {}", n);
+}
+fn main() {
+    let hp = 20;
+    hit(hp);
+    hit(hp);
+    println!("out {}", hp);
+}
+wrong:
+in 12\nin 4\nout 4
+in 12\nin 4\nout 20
+in 20\nin 20\nout 20
+explain: 부를 때마다 hp의 20이 새 변수 n에 복사된다. 그래서 두 번 모두 20 - 8 = 12가 나오고 hp는 20으로 남는다. in 12, in 4, out 4는 n이 hp를 가리키는 가변 참조라고 본 것이다. in 12, in 4, out 20은 첫 호출의 n이 남아 이어서 줄어든다고 본 것이다. 세 줄이 모두 20인 보기는 복사한 값은 바꿀 수 없다고 본 것이다.
+
+== bossclone | out | clone | boss!
+say: 열쇠 수집가: "key라는 이름을 새 열쇠에 붙였다. 옛 열쇠는 사라졌겠지?"
+.clone()은 String을 통째로 복제해 새 값을 만드는 메서드다. 글자가 길수록 메모리와 시간이 많이 들기 때문에, 러스트는 String을 저절로 복제하지 않고 복제할 곳을 직접 적게 한다.
+예: 참조 t가 map이라는 String을 가리킬 때 let u = t.clone(); 을 적으면 u는 따로 생긴 map의 주인이 된다. t는 원래 String을 그대로 가리킨다.
+3장에서 배운 섀도잉은 앞 변수를 없애지 않고 이름만 가린다. 그래서 앞 변수를 가리키던 참조는 계속 그 값을 가리킨다.
+ask: key라는 이름으로 변수를 다시 만들고 글자를 붙였다. 출력은 무엇일까?
+code:
+let key = String::from("iron");
+let see = &key;
+let mut key = see.clone();
+key.push_str("-two");
+println!("{}", see);
+println!("{}", key);
+wrong:
+iron-two\niron-two
+iron\niron
+iron\n-two
+explain: see는 처음 만든 iron을 가리킨다. 새 key는 iron을 복제한 다른 String이므로 -two를 붙이면 새 key만 iron-two가 된다. iron-two가 두 번 나온다고 보면 복제한 값과 원본을 같은 것으로 여긴 것이다. iron이 두 번 나온다고 보면 복제한 값은 바꿀 수 없다고 여긴 것이다. iron, -two는 새 key가 빈 글자에서 시작한다고 본 것이다.
+
+== bossmove | order | move | boss!
+say: 열쇠 수집가: "보석을 넘겨라. 한번 건네면 그 이름으로는 다시 꺼내지 못한다."
+매개변수의 타입이 String이면 넘기는 순간 주인이 함수로 옮겨 간다. 이때 매개변수에 mut를 붙이면 함수가 String을 바꿀 수 있다. 부른 쪽 변수에는 mut가 없어도 된다. 그 변수는 더 이상 주인이 아니어서 값이 바뀌어도 영향을 받지 않기 때문이다. 함수가 String을 반환하면 그 값을 받은 변수가 새 주인이 된다.
+예: fn dye(mut c: String) -> String 이 있을 때 let blue = dye(cape); 를 적으면 cape는 더 쓸 수 없고 blue가 주인이다.
+ask: grow는 이름 뒤에 -max를 붙여 돌려주는 함수다. 원래 이름과 바뀐 이름이 한 줄에 ruby ruby-max로 나오도록 줄을 차례로 놓아라.
+code:
+fn grow(mut s: String) -> String {
+    s.push_str("-max");
+    s
+}
+fn main() {
+    let gem = String::from("ruby");
+    @@
+}
+blocks:
+let old = gem.clone();
+let big = grow(gem);
+println!("{} {}", old, big);
+decoy: let old = gem;
+hint:
+gem을 grow에 넘긴 뒤에는 gem을 쓸 수 없다.
+원래 이름을 남기면서 gem이 계속 주인으로 있게 하는 줄을 골라라.
+explain: gem.clone()으로 ruby를 하나 더 만들어 old에 두고, gem은 grow에 넘긴다. grow가 -max를 붙여 돌려준 String의 주인은 big이다. grow를 먼저 부르면 gem을 복제할 수 없고, let old = gem; 을 쓰면 주인이 old로 옮겨 가서 grow에 넘길 수 없다.
+
+== bossborrow | fix | borrow | boss!
+say: 열쇠 수집가: "옛 체력을 적어 두었다고? 너는 내 체력을 빌려 보고 있을 뿐이다."
+함수에 가변 참조를 넘길 때에도 빌리기 규칙이 적용된다. 읽는 참조를 함수 호출 뒤에 다시 쓴다면, 그 사이에 가변 참조를 넘길 수 없다. 읽던 값이 함수 안에서 바뀌는 일을 막기 위해서다.
+참조는 예전 값을 기억하지 않고 주인의 지금 값을 가리킨다.
+예: 점수 pt가 5일 때 let p = &pt; 의 p는 pt를 빌린 참조이고, let q = pt; 의 q는 5를 복사해 따로 담은 새 변수다.
+오류에서 borrow는 빌린다, mutable은 바꿀 수 있다, immutable은 읽기만 한다는 뜻이다.
+ask: 체력을 7만큼 줄이기 전과 줄인 뒤의 값을 old 40, now 33으로 차례로 출력하려 한다. 고쳐야 할 줄을 골라라.
+code:
+fn drain(n: &mut i32) {
+    *n -= 7;
+}
+fn main() {
+    let mut hp = 40;
+    let old = &hp;
+    drain(&mut hp);
+    println!("old {}", old);
+    println!("now {}", hp);
+}
+line: 6
+fixed: let old = hp;
+clue: old가 hp를 빌린 채로 뒤에서 다시 쓰여 drain에 가변 참조를 넘길 수 없다. 줄이기 전의 40을 따로 담아야 할 곳을 찾아라.
+explain: old가 참조이면 출력할 때까지 hp를 빌린 상태라서 drain에 &mut hp를 넘길 수 없다. i32는 Copy 타입이므로 let old = hp; 로 적으면 40이 old에 복사되고 빌리기는 생기지 않는다. 그 뒤 drain이 hp를 33으로 줄여도 old는 40으로 남는다.

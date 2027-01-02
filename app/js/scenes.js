@@ -23,7 +23,7 @@ const varCells = (vars) => {
 // 구조체 안의 문자 배열은 한 글자씩 펼치면 너무 길어서 문자열 한 덩어리로 보인다
 const asText = (v) => (v.a?.length && v.a.every((x) => x === '?') ? '?' : v.a?.length && v.a.every((x) => typeof x === 'string' && /^'(\\.|[^\\])'$/.test(x)) && v.a.includes("'\\0'") ? `"${v.a.slice(0, v.a.indexOf("'\\0'")).map((x) => x.slice(1, -1)).join('')}"` : v);
 function valueNode(v) {
-  if (typeof v === 'string') return el('span', v.startsWith('→') ? 'var-value to' : 'var-value', v);
+  if (typeof v === 'string') return el('span', v.startsWith('→') ? 'var-value to' : v === '옮겨 감' ? 'var-value gone' : 'var-value', v);
   const box = el('span', v.a ? 'var-cells' : 'var-fields');
   if (v.a) v.a.forEach((x, i) => { const c = el('span', 'var-cell'); c.append(el('small', '', String(i)), valueNode(x)); box.append(c); });
   else for (const [n, x] of v.s) { const c = el('span', 'var-field'); c.append(el('small', '', n), valueNode(asText(x))); box.append(c); }
@@ -72,7 +72,7 @@ const DRAW = {
     const out = [box]; if (f?.note) out.push(el('p', 'scene-note', f.note)); return out;
   },
   vars(s, f) { return [varCells(f?.vars || s.vars)]; },
-  // C 프로그램이 도는 모습: 함수마다 한 층씩 쌓인 변수들과 화면 출력
+  // 프로그램이 도는 모습: 함수마다 한 층씩 쌓인 변수들과 화면 출력
   run(s, f) {
     const out = [];
     if (s.trouble && !f) { const t = el('div', 'trouble'); t.append(el('strong', '', s.trouble.title), el('pre', '', s.trouble.text)); out.push(t); }

@@ -1,5 +1,5 @@
 import './webapp.js';
-import { BOOK, COUNT, load, saveKey } from './chapters.js';
+import { TRACKS, countOf, labelOf, load, saveKey, trackOf } from './chapters.js';
 import { renderScene } from './scenes.js';
 import { createVM } from './cvm.js';
 import { drawSprite, spriteSize } from './sprites.js';
@@ -16,7 +16,7 @@ function pickChapter() {
   } catch {
     // 저장을 못 쓰는 브라우저에서는 1장부터 시작한다.
   }
-  return [asked, saved].find((no) => COUNT[no - 1]) || 1;
+  return [asked, saved].find((no) => countOf(no)) || 1;
 }
 const CHAPTER_NO = pickChapter();
 const { CHAPTER, CONCEPTS, STAGES, TITLES } = await load(CHAPTER_NO);
@@ -488,7 +488,7 @@ function playSound(kind) {
 function renderTitle() {
   $('titleCopy').textContent = CHAPTER.copy;
   $('clearTitle').textContent = `${CHAPTER.title} 정복!`;
-  $('chapterLabel').textContent = `메모리 던전 · ${CHAPTER.no}장 ${BOOK[CHAPTER.no - 1]}`;
+  $('chapterLabel').textContent = `메모리 던전 · ${labelOf(CHAPTER_NO)}`;
   $('titleName').textContent = CHAPTER.title;
   dom.titleStart.replaceChildren();
 
@@ -1390,7 +1390,7 @@ function renderArrangeControls() {
   if (!runtime.program.length) {
     const { outcomes, solution } = runtime.data;
     const spare = outcomes ? blocks.length - solution.length : 0;
-    const guide = outcomes ? ` 모두 ${solution.length}줄을 놓아야 한다.${spare > 0 ? ` 쓰지 않는 줄이 ${spare}개 섞여 있다.` : ''} 놓은 줄을 누르면 빠진다.` : '';
+    const guide = outcomes ? ` 아래에서 ${solution.length}줄을 골라 놓는다.${spare > 0 ? ` 쓰지 않는 줄이 ${spare}개 섞여 있다.` : ''} 놓은 줄을 누르면 빠진다.` : '';
     list.append(element('p', 'program-empty', `아래 단추를 누르면 여기에 한 줄씩 들어간다.${guide}`));
   }
   if (post) {
@@ -2238,7 +2238,7 @@ function chapterNote(no) {
     }
     const due = Object.values(saved.review || {}).filter((item) => item?.due <= localDay()).length;
     const back = due ? ` · 돌아온 몬스터 ${due}마리` : '';
-    return `${saved.cleared ? '정복함' : `${Math.min(saved.stage || 0, COUNT[no - 1])}/${COUNT[no - 1]}`}${back}`;
+    return `${saved.cleared ? '정복함' : `${Math.min(saved.stage || 0, countOf(no))}/${countOf(no)}`}${back}`;
   } catch {
     return '아직 하지 않음';
   }
@@ -2253,20 +2253,39 @@ function enterChapter() {
   }
 }
 
-function openMap() {
-  runtime.token += 1;
-  showScreen('map');
-  $('mapList').replaceChildren(...BOOK.map((name, i) => {
-    const no = i + 1;
+// C와 러스트 가운데 고른 쪽의 단원만 보여 준다
+function renderMap(track) {
+  $('mapTracks').replaceChildren(...TRACKS.map((t) => {
+    const tab = makeButton(t.name, '', t === track ? 'map-track here' : 'map-track');
+    tab.dataset.track = t.id;
+    tab.setAttribute('aria-pressed', String(t === track));
+    return tab;
+  }));
+  $('mapCredit').textContent = track.credit || '';
+  $('mapCredit').hidden = !track.credit;
+  $('mapList').replaceChildren(...track.nos.map((no) => {
     const row = makeButton('', '', no === CHAPTER_NO ? 'map-row here' : 'map-row');
     row.dataset.chapter = String(no);
-    row.disabled = !COUNT[i];
-    row.append(element('strong', '', `${no}장 ${name}`), element('span', '', COUNT[i] ? chapterNote(no) : '준비 중'));
+    row.disabled = !countOf(no);
+    row.append(element('strong', '', labelOf(no).replace(/^러스트 /, '')), element('span', '', countOf(no) ? chapterNote(no) : '준비 중'));
     return row;
   }));
 }
 
+function openMap() {
+  runtime.token += 1;
+  showScreen('map');
+  renderMap(trackOf(CHAPTER_NO));
+}
+
 $('mapButton').addEventListener('click', openMap);
+$('mapTracks').addEventListener('click', (event) => {
+  const tab = event.target.closest('[data-track]');
+  if (tab) {
+    renderMap(TRACKS.find((t) => t.id === tab.dataset.track));
+    $('mapTracks').querySelector('.here').focus({ preventScroll: true });
+  }
+});
 $('mapList').addEventListener('click', (event) => {
   const row = event.target.closest('[data-chapter]');
   if (!row || row.disabled) {

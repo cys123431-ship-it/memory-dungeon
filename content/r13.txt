@@ -1,0 +1,319 @@
+# 13 | 별명 극장 | 가면 배우
+copy: 별명 극장의 배우들은 긴 이름을 짧은 별명으로 부르고, 가면 하나를 여럿이 함께 갖는다. 타입에 별명을 붙이고 todo!()로 빈자리를 표시하고 Rc로 값을 함께 갖는 법을 익혀 가면 배우와 겨룬다.
+titles: 별명 짓는 견습생, 이름 줄이는 안내원, 빈 대본 관리인, 가면 감별사, 주인 세는 검표원, 별명 극장의 주연
+card: alias | 타입 별칭 type | type Bag = Vec<i32>;\nlet b: Bag = vec![3, 4]; | 이미 있는 타입에 다른 이름을 붙인다. 새 타입이 생기지 않으므로 원래 타입과 섞어 쓸 수 있다.
+card: newtype | 감싸서 만든 새 타입 | struct Gold(i32);\nlet g = Gold(7);\nprintln!("{}", g.0); | 값을 튜플 구조체로 감싸면 컴파일러가 다른 타입으로 구별한다. 안의 값은 .0으로 꺼낸다.
+card: usename | use로 짧게 부르기 | use Job::*;\nlet j = Knight; | 열거형의 값을 불러와 앞의 열거형 이름을 빼고 적는다. 함수 안에 적으면 그 함수 안에서만 통한다.
+card: useas | as로 이름 바꾸기 | use Mask::SadKing as Cry; | 불러온 이름을 다른 이름으로 부른다. 원래 열거형은 바뀌지 않는다.
+card: todo | 빈자리 todo!() | fn heal(hp: i32) -> i32 {\n    todo!()\n} | 아직 만들지 않은 자리를 표시해 컴파일되게 한다. 그 자리를 실행하면 패닉이 난다.
+card: whyrc | 함께 갖는 Rc | use std::rc::Rc;\nlet a = Rc::new(text); | 값 하나를 주인 여럿이 함께 갖는다. 복제하기에는 크고 누가 마지막까지 쓸지 모르는 값에 쓴다.
+card: rcclone | Rc::clone | let b = Rc::clone(&a); | 안의 값은 복제하지 않고 같은 값의 주인을 하나 늘린다. Rc::new를 다시 부르면 다른 값이 새로 생긴다.
+card: count | 주인 수 strong_count | let n = Rc::strong_count(&a); | 값의 주인이 지금 몇인지 알려 준다. 주인 변수가 사라지면 수가 줄어든다.
+card: rcdrop | 마지막 주인 | drop(m); | drop에 넘긴 Rc는 바로 정리되고 주인 수가 1 줄어든다. 마지막 주인까지 사라져야 안의 값이 정리된다.
+
+== aliasout | out | alias | slime
+say: type은 이미 있는 타입에 다른 이름을 붙이는 낱말이다. 이렇게 붙인 이름을 타입 별칭이라고 한다. 긴 타입을 짧게 적거나, 수가 무엇을 세는지 타입 이름으로 드러내려고 쓴다.
+예: 거리를 다루는 코드에 type Meter = u32; 를 적으면 let m: Meter = 9; 는 let m: u32 = 9; 와 같다.
+C의 typedef처럼 새 타입이 생기지는 않는다. 컴파일러가 별칭을 원래 타입으로 읽으므로 Meter 값과 u32 값을 바로 더할 수 있고, 계산 규칙은 원래 타입과 같다. 정수끼리 나누면 C처럼 소수 부분을 버린다.
+ask: 체력의 타입에 Hp라는 별칭을 붙였다. 출력은 무엇일까?
+code:
+type Hp = i32;
+let hp: Hp = 15;
+let half: i32 = hp / 2;
+println!("{}", half);
+println!("{}", half + hp);
+wrong:
+7.5\n22.5
+8\n23
+7\n14
+explain: Hp는 i32의 다른 이름이므로 hp / 2는 정수 나눗셈이다. 7.5에서 소수 부분을 버려 half는 7이고, 7 + 15는 22다. 7.5와 22.5는 별칭을 붙이면 소수를 담는 새 타입이 된다고 본 것이다. 8과 23은 소수를 반올림한다고 본 것이고, 7과 14는 나눈 결과가 hp에 들어간다고 본 것이다.
+
+== aliasfill | fill | alias | bat
+say: 같은 벡터를 받는 함수가 여럿이면 긴 타입을 곳곳에 적게 된다. 별칭을 쓰면 나중에 타입을 바꿀 때 type 줄 하나만 고치면 된다.
+적는 순서는 type 새 이름 = 원래 타입; 이다. 별칭 뒤에 ::new()를 붙이면 원래 타입의 연관 함수를 부르고, 별칭 앞에 &를 붙이면 원래 타입을 가리키는 참조의 타입이 된다.
+예: 이름을 다루는 코드에 type Name = String; 을 적으면 Name::new()는 String::new()와 같고, &Name은 &String과 같다.
+struct는 새 타입을 만드는 낱말이라서 뒤에 = 원래 타입을 적을 수 없다.
+벡터 뒤에 .iter().sum()을 붙이면 담긴 수를 모두 더한 값이 나온다.
+ask: 금화 9개와 14개를 담은 벡터의 합 23과 길이 2가 차례로 나오도록 빈칸을 채워라.
+code:
+@1@ Loot = @2@;
+fn total(b: @3@) -> i32 {
+    b.iter().sum()
+}
+fn main() {
+    let mut bag = Loot::new();
+    bag.push(9);
+    bag.push(14);
+    println!("{}", total(&bag));
+    println!("{}", bag.len());
+}
+tokens: struct | type | Loot | Vec<i32> | &Loot
+answer: type | Vec<i32> | &Loot
+hint:
+첫 빈칸에는 이미 있는 타입에 다른 이름을 붙이는 낱말이 들어간다.
+main은 total에 벡터 자체가 아니라 벡터의 참조를 넘긴다.
+explain: type Loot = Vec<i32>; 로 별칭을 만들면 Loot::new()는 빈 Vec<i32>를 만든다. main이 &bag을 넘기므로 total의 매개변수는 &Loot이고, 합 23과 길이 2가 나온다. 매개변수를 Loot로 적으면 벡터 자체를 받겠다는 뜻이라서 &bag을 넘기는 줄이 컴파일되지 않는다.
+
+== newtypefix | fix | newtype | mimic
+say: 별칭은 이름만 다른 같은 타입이라서, 금화 수를 넣을 곳에 체력을 넣어도 컴파일러가 막지 못한다. 둘을 구별하려면 값을 튜플 구조체로 감싸 새 타입을 만든다.
+예: struct Meter(i32); 와 let m = Meter(9); 를 적으면 m의 타입은 i32가 아니라 Meter다. m.0은 감싼 수 9이고, 0은 첫째 칸이라는 뜻이다. m.0 + 1은 10이지만 m + 1은 컴파일되지 않는다. Meter에 어떤 계산이 되는지 정해 준 적이 없기 때문이다.
+오류에서 cannot subtract는 뺄 수 없다는 뜻이고, {integer}는 정수 타입을 가리킨다.
+ask: 금화 18개에서 값 5를 내고 남은 수를 출력하려 한다. gold 18과 left 13이 차례로 나오도록 고쳐야 할 줄을 골라라.
+code:
+struct Gold(i32);
+fn show(g: &Gold) {
+    println!("gold {}", g.0);
+}
+fn main() {
+    let gold = Gold(18);
+    let price = 5;
+    let left = gold - price;
+    show(&gold);
+    println!("left {}", left);
+}
+line: 8
+fixed: let left = gold.0 - price;
+clue: 감싼 타입에서 수를 바로 빼려고 해서 컴파일이 막혔다. 안에 든 수를 꺼내지 않고 계산한 곳을 찾아라.
+explain: gold의 타입은 Gold이고, Gold에는 빼기가 구현되어 있지 않다. gold.0으로 안의 18을 꺼내면 18 - 5 = 13을 계산할 수 있다. gold를 i32로 만들면 Gold의 참조를 받는 show를 부를 수 없다. 별칭 type Gold = i32; 였다면 빼기는 되지만, 체력과 금화를 섞어 써도 컴파일러가 막아 주지 않는다.
+
+== usefill | fill | usename | goblin
+say: 열거형의 값은 Dir::North처럼 열거형 이름을 앞에 붙여 적는다. match에 값이 많으면 같은 이름을 줄마다 되풀이하게 된다. 이때 use로 값의 이름을 불러오면 앞부분을 빼고 적을 수 있다.
+예: use Dir::North; 를 적으면 North만 적어도 된다. use Dir::*; 를 적으면 Dir의 값을 모두 불러온다. 여기서 *는 전부라는 뜻이다.
+use를 함수 안에 적으면 짧은 이름은 그 함수 안에서만 통한다. 다른 함수에 있는 같은 이름과 섞이지 않게 하기 위해서다. 그래서 다른 함수에서는 Dir::North라고 모두 적어야 한다.
+ask: 기사 Knight의 공격력 12와 마법사 Mage의 공격력 25가 차례로 나오도록 빈칸을 채워라.
+code:
+enum Job { Knight, Mage }
+fn atk(j: &Job) -> i32 {
+    use @1@;
+    match j {
+        Knight => 12,
+        @2@ => 25,
+    }
+}
+fn main() {
+    println!("{}", atk(&Job::Knight));
+    println!("{}", atk(&@3@));
+}
+tokens: Job.Mage | Job::Mage | Job::* | Mage
+answer: Job::* | Mage | Job::Mage
+hint:
+atk 안에서는 Knight를 짧은 이름으로 적었으므로 값을 모두 불러와야 한다.
+main에는 use가 없어서 짧은 이름이 통하지 않는다.
+explain: use Job::*; 가 atk 안에서 Knight와 Mage를 모두 불러온다. main에는 use가 없으므로 Job::Mage라고 모두 적어야 한다. atk에 Job::Mage를 넣고 main에 Mage를 넣으면, main에서 Mage라는 이름을 찾지 못해 오류가 난다. 열거형 이름과 값 사이에는 점이 아니라 ::를 쓴다.
+
+== useas | out | useas | spider
+say: 불러온 이름이 너무 길거나 이미 있는 이름과 겹치면 as로 다른 이름을 붙인다. use 원래 이름 as 새 이름; 순서로 적는다.
+예: 문의 상태를 담는 열거형 Door에 OpenedByKey라는 값이 있다고 하자. use Door::OpenedByKey as Open; 을 적으면 Open과 Door::OpenedByKey는 같은 값을 부르는 두 이름이다.
+as는 부르는 이름만 더할 뿐 열거형을 고치지 않는다. 남이 만든 열거형의 이름을 짧게 부르면서 원래 코드는 그대로 두려는 것이다. {:?}는 열거형을 만들 때 적은 이름을 출력한다.
+derive에 PartialEq를 적으면 값을 ==로 견줄 수 있다.
+ask: 우는 왕 가면을 Cry라는 이름으로 불러왔다. 출력은 무엇일까?
+code:
+#[derive(Debug, PartialEq)]
+enum Mask {
+    SmilingKing,
+    SadKing,
+}
+fn main() {
+    use Mask::SadKing as Cry;
+    let face = Cry;
+    println!("{:?}", face);
+    println!("{}", face == Mask::SadKing);
+}
+wrong:
+Cry\ntrue
+Cry\nfalse
+SadKing\nfalse
+explain: Cry는 Mask::SadKing을 부르는 다른 이름이다. 그래서 {:?}는 열거형에 적힌 SadKing을 출력하고, 둘을 견주면 true가 나온다. Cry, true는 as가 열거형에 적힌 이름까지 바꾼다고 본 것이다. Cry, false는 as가 새 값을 만든다고 본 것이고, SadKing, false는 부르는 이름이 다르면 다른 값이라고 본 것이다.
+
+== todopick | pick | todo | ghost
+say: 함수의 이름과 타입만 먼저 정하고 몸통은 나중에 쓸 때가 있다. 그런데 i32를 돌려주는 함수의 몸통을 비워 두면 돌려줄 값이 없어 컴파일되지 않는다. 이때 몸통에 todo!()를 적는다.
+todo!()는 아직 만들지 않은 자리를 표시하는 매크로다. 실행되면 패닉을 일으키므로 그 뒤로 값을 돌려줄 일이 없다. 그래서 컴파일러는 반환 타입이 무엇이든 통과시킨다.
+예: fn price() -> i32 { todo!() } 가 있는 프로그램은 컴파일된다. price를 부르지 않으면 끝까지 돌고, 부르면 그때 멈춘다.
+ask: 체력을 회복하는 heal은 아직 만들지 않았다. 이 프로그램을 컴파일하고 실행하면 어떻게 될까?
+code:
+fn hit(hp: i32) -> i32 {
+    hp - 8
+}
+fn heal(hp: i32) -> i32 {
+    todo!()
+}
+fn main() {
+    println!("{}", hit(30));
+    println!("{}", heal(22));
+    println!("end");
+}
+goal: none
+right: 22를 출력한 다음 패닉이 나서 멈춘다
+wrong:
+heal에 돌려줄 값이 없어 컴파일되지 않는다
+22를 출력한 다음 0과 end를 출력한다
+아무것도 출력하지 않고 바로 패닉이 난다
+explain: 컴파일러는 todo!()가 있는 몸통을 통과시키므로 프로그램은 실행된다. hit(30)이 돌려준 22가 먼저 출력되고, heal(22)를 부를 때 todo!()가 실행되어 패닉이 난다. 그래서 end는 출력되지 않는다. todo!()는 0 같은 기본값을 만들어 주지 않으며, 그 자리를 실행하기 전까지는 패닉을 일으키지 않는다.
+
+== todofix | fix | todo | skull
+say: todo!()로 미룰 수 있는 것은 몸통뿐이다. 매개변수의 타입과 반환 타입에는 실제로 있는 타입을 적어야 한다. 컴파일러는 그 타입을 보고 함수를 부르는 코드가 맞는지 확인하기 때문이다. 아직 아무도 부르지 않는 함수의 타입까지 모두 확인한다.
+예: 열쇠로 문을 여는 fn open(k: Key) -> bool { todo!() } 를 적었는데 Key라는 타입을 만든 적이 없으면 컴파일되지 않는다. k의 타입을 &str로 바꾸면 컴파일된다.
+오류에서 cannot find type은 그런 타입을 찾지 못했다는 뜻이고, scope는 이름이 통하는 범위다.
+ask: 금화 수를 돌려주는 price는 나중에 만들 함수다. 금화 15와 20의 합인 35가 출력되도록 고쳐야 할 줄을 골라라.
+code:
+type Gold = i32;
+fn price(item: &str) -> Coin {
+    todo!()
+}
+fn total(a: Gold, b: Gold) -> Gold {
+    a + b
+}
+fn main() {
+    println!("{}", total(15, 20));
+}
+line: 2
+fixed: fn price(item: &str) -> Gold {
+clue: 이 프로그램 어디에서도 만들지 않은 타입 이름이 하나 쓰였다. 금화 수의 타입에 어떤 별칭을 붙였는지 확인해라.
+explain: Coin이라는 타입은 어디에도 없으므로 price를 부르지 않아도 컴파일이 막힌다. 금화 수의 별칭인 Gold로 바꾸면 몸통이 todo!()여도 컴파일된다. main은 price를 부르지 않으므로 패닉 없이 35가 나온다. 첫 줄의 별칭을 Coin으로 바꾸면 Gold를 쓰는 total이 막힌다.
+
+== whyrc | pick | whyrc | ghost
+say: String의 주인은 하나뿐이다. 그래서 글 하나를 구조체 둘이 쓰려면 clone으로 글을 통째로 복제하거나 한쪽이 참조로 빌려야 한다. 복제하면 글이 길수록 메모리가 많이 들고, 빌린 참조는 주인이 사라진 뒤에 쓸 수 없다.
+Rc<String>은 String 하나를 주인 여럿이 함께 갖게 하는 타입이다. Rc는 참조의 수를 센다는 영어 reference counted를 줄인 이름이다. 주인이 몇인지 세고 있다가 0이 되면 값을 정리한다. 그래서 누가 마지막까지 쓸지 미리 알 수 없는 값에 알맞다.
+예: 지도 하나를 탐험가 둘이 Rc로 함께 가지면, 한 사람이 떠나도 지도는 남는다.
+ask: 이 코드는 컴파일되지 않는다. 긴 대본 s를 복제하지 않고, 배우 a와 b 가운데 누가 먼저 사라져도 남은 배우가 대본을 읽게 하려면 어떻게 해야 할까?
+code:
+struct Actor {
+    text: String,
+}
+fn main() {
+    let s = String::from("act one");
+    let a = Actor { text: s };
+    let b = Actor { text: s };
+    println!("{}", a.text);
+    println!("{}", b.text);
+}
+goal: none
+right: text를 Rc<String>으로 바꿔 둘이 함께 갖는다
+wrong:
+a에 s.clone()을 넣고 b에는 s를 그대로 넣는다
+a가 대본을 갖고 b는 a의 대본을 참조로 빌린다
+a에 넣은 대본을 꺼내 b로 다시 옮긴다
+explain: 지금은 s의 주인이 a로 옮겨 가서 b에 넣을 수 없다. Rc<String>을 쓰면 대본 하나의 주인이 둘이 되어, 한 배우가 사라져도 대본이 남는다. s.clone()은 대본을 통째로 복제하므로 조건에 맞지 않는다. b가 빌리기만 하면 a가 먼저 사라질 때 읽을 수 없고, 대본을 b로 옮기면 a가 읽을 수 없다.
+
+== rcorder | order | rcclone | spider
+say: Rc는 맨 위에 use std::rc::Rc; 를 적고 쓴다. Rc::new(값)은 값을 힙에 두고 첫 주인을 만든다. Rc::clone(&a)는 a와 같은 값을 가리키는 주인을 하나 더 만든다. 가리키는 주소를 복사하고 주인 수를 1 늘릴 뿐 안의 값은 복제하지 않으므로, 값이 커도 금방 끝난다.
+예: let p = Rc::new(7); 다음에 let q = Rc::clone(&p); 를 적으면 p와 q가 7 하나를 함께 갖는다. q를 println!에 넣으면 안에 든 7이 나온다.
+주인이 느는 곳을 코드에 드러내려고 Rc는 Copy 타입으로 만들지 않았다. 그래서 let r = p; 를 적거나 p를 함수에 그대로 넘기면 주인이 늘지 않고 옮겨 간다.
+ask: show에 a를 넘긴 뒤에 main이 같은 글을 다시 출력한다. show fox와 main fox가 차례로 나오도록 줄을 놓아라.
+code:
+use std::rc::Rc;
+fn show(s: Rc<String>) {
+    println!("show {}", s);
+}
+fn main() {
+    @@
+}
+blocks:
+let a = Rc::new(String::from("fox"));
+let b = Rc::clone(&a);
+show(a);
+println!("main {}", b);
+decoy: let b = a;
+hint:
+a를 show에 넘긴 뒤에는 a를 쓸 수 없다.
+넘기기 전에 같은 글의 주인을 하나 더 만들어 두어야 한다.
+explain: Rc::clone(&a)로 fox의 주인을 둘로 만든 다음 a를 show에 넘긴다. show가 끝나면 넘겨받은 주인은 사라지지만 b가 남아 있으므로 main에서 fox를 출력할 수 있다. let b = a; 를 쓰면 주인이 b로 옮겨 가서 show(a)가 컴파일되지 않는다.
+
+== countout | out | count | bat
+say: Rc::strong_count(&a)는 a가 가리키는 값의 주인이 지금 몇인지 알려 준다. Rc::clone을 부르면 수가 1 늘고, 주인 변수가 사라지면 1 줄어든다. Rc는 이 수가 0이 되는 때를 보고 값을 한 번만 정리한다.
+변수는 자기를 감싼 중괄호가 끝날 때 사라진다. 한 값을 함께 갖는 Rc끼리는 어느 변수로 물어도 같은 수가 나온다.
+예: 보석 하나를 let p = Rc::new(5); 로 만들면 주인 수는 1이다. 안쪽 중괄호에서 let q = Rc::clone(&p); 를 적으면 2가 되고, 그 중괄호가 끝나면 다시 1이 된다.
+ask: 체력 50을 함께 갖는 주인의 수를 세 번 출력한다. 출력은 무엇일까?
+code:
+use std::rc::Rc;
+fn main() {
+    let a = Rc::new(50);
+    let b = Rc::clone(&a);
+    println!("{}", Rc::strong_count(&a));
+    {
+        let c = Rc::clone(&b);
+        let n = Rc::strong_count(&c);
+        println!("{}", n);
+    }
+    println!("{}", Rc::strong_count(&a));
+}
+wrong:
+2\n3\n3
+1\n2\n1
+2\n2\n2
+explain: a와 b가 주인이므로 처음은 2다. c는 b를 거쳐 같은 50의 주인이 되어 3이 되고, 안쪽 중괄호가 끝나면 c가 사라져 다시 2가 된다. 2, 3, 3은 변수가 사라져도 수가 줄지 않는다고 본 것이다. 1, 2, 1은 처음 만든 a를 주인으로 세지 않은 것이다. 2, 2, 2는 b를 복제하면 b와 c만 따로 센다고 본 것이다.
+
+== bossdrop | order | rcdrop | boss!
+say: 가면 배우: "내가 무대를 떠나면 이 가면은 사라진다. 네가 함께 갖고 있지 않다면 말이다."
+구조체의 칸을 Rc<String>으로 적으면 구조체가 그 글의 주인 가운데 하나가 된다.
+drop(x)는 x를 넘겨받아 바로 정리하는 함수다. x가 Rc이면 주인 수가 1 줄어든다. 남은 주인이 아직 값을 쓸 수 있으므로, 마지막 주인까지 사라져야 안의 값을 정리한다. drop에 넘긴 변수는 주인이 옮겨 갔으므로 다시 쓸 수 없다.
+예: 방을 나타내는 struct Room { map: Rc<String> } 이 있다고 하자. Room { map: Rc::clone(&p) } 로 방을 만들면 p와 방이 지도를 함께 갖는다. 그 뒤 drop(p); 를 불러도 방의 지도는 남는다.
+ask: 배우 a가 m과 가면을 함께 가질 때의 주인 수 2를 먼저 출력한다. 그다음 m을 정리해 마지막 줄에서 fox 1이 나오도록 줄을 차례로 놓아라.
+code:
+use std::rc::Rc;
+struct Actor {
+    mask: Rc<String>,
+}
+fn main() {
+    let m = Rc::new(String::from("fox"));
+    @@
+    let n = Rc::strong_count(&a.mask);
+    println!("{} {}", a.mask, n);
+}
+blocks:
+let a = Actor { mask: Rc::clone(&m) };
+println!("{}", Rc::strong_count(&m));
+drop(m);
+decoy: let a = Actor { mask: m };
+hint:
+첫 출력이 2가 되려면 출력하기 전에 주인이 둘이어야 한다.
+drop에 넘긴 변수는 그 뒤에서 쓸 수 없다.
+explain: Rc::clone(&m)으로 배우를 만들면 m과 a.mask가 가면의 주인이므로 2가 나온다. drop(m) 뒤에는 a.mask만 남아 fox 1이 나온다. 배우를 만들기 전에 주인 수를 출력하면 1이 나오고, drop을 먼저 부르면 m으로 주인 수를 물을 수 없다. mask에 m을 그대로 넣으면 주인이 옮겨 가서 m을 쓰는 줄이 모두 막힌다.
+
+== bossfake | fix | rcclone | boss!
+say: 가면 배우: "똑같이 생긴 가면을 썼으니 우리는 한 가면의 주인이다. 그렇지 않은가?"
+Rc::new는 부를 때마다 힙에 새 값을 두고 주인 수를 1부터 센다. 안에 든 글자가 같아도 서로 다른 값이라서 주인 수를 따로 센다. C에서 malloc을 두 번 불러 같은 글자를 담은 것과 같다. 같은 글자인지 알아내려면 이미 있는 값을 모두 견주어야 하므로, 러스트는 값을 저절로 합치지 않는다.
+예: let p = Rc::new(6); 과 let q = Rc::new(6); 을 적으면 p와 q의 주인 수는 각각 1이다. 여기에 let r = Rc::clone(&q); 를 더하면 q의 주인 수만 2가 된다.
+ask: a, b, c가 가면 하나를 함께 갖게 하려 한다. 지금은 owl owl 다음에 1이 나온다. owl owl 다음에 3이 나오도록 고쳐야 할 줄을 골라라.
+code:
+use std::rc::Rc;
+fn main() {
+    let a = Rc::new(String::from("owl"));
+    let b = Rc::new(String::from("owl"));
+    let c = Rc::clone(&b);
+    println!("{} {}", a, c);
+    println!("{}", Rc::strong_count(&a));
+}
+line: 4
+fixed: let b = Rc::clone(&a);
+clue: 글자는 같게 나오지만 a가 가진 가면의 주인은 a 하나뿐이다. a의 가면을 함께 갖지 않고 새 가면을 만든 곳을 찾아라.
+explain: b를 Rc::new로 만들면 a의 owl과 다른 owl이 새로 생기고, c는 b의 owl에 주인으로 더해진다. 그래서 a의 주인 수는 1이다. b를 Rc::clone(&a)로 만들면 b가 a의 가면을 함께 갖고, b를 복제한 c까지 더해져 3이 된다. c만 a에서 복제하도록 고치면 b가 빠져 2가 나온다.
+
+== bosscount | out | count | boss!
+say: 가면 배우: "가면을 나눠 주었다가 거두어들이면, 주인이 몇인지 너는 셀 수 없을 것이다."
+Rc를 함수에 넘기면 함수의 매개변수가 주인이 되고, 함수가 끝나면 그 주인은 사라진다.
+벡터에 담은 Rc는 하나하나가 주인이다. 벡터는 자기 안에 든 값의 주인이라서, 벡터를 정리하면 담긴 Rc가 모두 정리된다. 그만큼 주인 수가 줄어든다.
+예: 지도 p를 만들고 Rc::clone(&p)를 벡터에 네 개 담으면 주인은 모두 다섯이다. 그 벡터를 drop에 넘기면 네 주인이 한꺼번에 사라진다.
+별칭은 Rc에 붙일 수 있다. type Map = Rc<String>; 의 Map은 Rc<String>의 다른 이름이므로, 별칭을 쓴다고 주인 수가 바뀌지는 않는다.
+ask: 가면 m의 주인 수를 세 번 출력한다. 출력은 무엇일까?
+code:
+use std::rc::Rc;
+type Mask = Rc<String>;
+fn wear(s: Mask) {
+    println!("{}", Rc::strong_count(&s));
+}
+fn main() {
+    let m = Rc::new(String::from("cat"));
+    let mut bag: Vec<Mask> = Vec::new();
+    bag.push(Rc::clone(&m));
+    bag.push(Rc::clone(&m));
+    wear(Rc::clone(&m));
+    println!("{}", Rc::strong_count(&m));
+    drop(bag);
+    println!("{}", Rc::strong_count(&m));
+}
+wrong:
+4\n4\n2
+4\n3\n2
+3\n3\n1
+explain: m 하나와 bag에 담은 둘을 더하면 주인은 셋이다. wear 안에서는 매개변수 s까지 더해 4가 나오고, wear가 끝나면 s가 사라져 3이 된다. bag을 정리하면 담긴 둘이 함께 사라져 1이 남는다. 4, 4, 2는 함수가 끝나도 매개변수가 주인으로 남는다고 본 것이다. 4, 3, 2는 벡터를 정리할 때 주인이 하나만 줄어든다고 본 것이다. 3, 3, 1은 매개변수를 주인으로 세지 않은 것이다.

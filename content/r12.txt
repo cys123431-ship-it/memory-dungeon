@@ -1,0 +1,342 @@
+# 12 | 모래시계 탑 | 시간의 사서
+copy: 모래시계 탑에서는 참조마다 쓸 수 있는 시간이 정해져 있고, 잠긴 기록은 정해진 방법으로만 고칠 수 있다. 수명을 적는 법과 mut 없이 안쪽 값을 바꾸는 법을 익혀 시간의 사서가 잠근 기록을 연다.
+titles: 모래알 견습생, 수명 측정가, 기록 열람자, 자물쇠 기술자, 시간 관리인, 모래시계 수호자
+card: strkind | &str의 종류 | fn show(s: &str)\nshow("gem");\nshow(&bag); | 문자열 리터럴은 실행 파일에 들어 있는 &str이고, String을 빌린 참조는 &str로 쓸 수 있다. 글자를 읽기만 하는 함수는 &str을 받으면 두 가지를 모두 넘겨받는다.
+card: static | 수명 'static | fn f() -> &'static str | 프로그램이 끝날 때까지 유효한 참조의 수명이다. 문자열 리터럴의 타입은 &'static str이다.
+card: lifefn | 함수의 수명 'a | fn f<'a>(s: &'a str)\n    -> &'a str | 돌려주는 참조가 어느 매개변수에서 빌린 것인지 알려 준다. 값을 더 오래 남게 하지는 않는다.
+card: lifestruct | 구조체의 수명 | struct Hero<'a> {\n    name: &'a str,\n} | 참조를 담은 구조체에는 수명을 적는다. 구조체는 참조가 가리키는 값보다 오래 쓸 수 없다.
+card: cell | Cell | let c = Cell::new(1);\nc.set(c.get() + 1); | mut 없이 만든 변수의 안쪽 값을 바꾼다. get은 값을 복사해 꺼내므로 Copy 타입에만 쓸 수 있다.
+card: refcell | RefCell | bag.borrow_mut().push(9);\nbag.borrow().len() | 안의 값을 빌려 주고, 빌리기 규칙을 실행 중에 검사한다. 규칙을 어기면 패닉이 난다.
+card: mutex | Mutex | *gold.lock().unwrap() += 1; | 자물쇠를 잠근 쪽 하나만 안의 값을 다룬다. lock으로 얻은 가드가 사라지면 자물쇠가 풀린다.
+card: rwlock | RwLock | hp.read().unwrap()\nhp.write().unwrap() | 읽기 잠금은 여럿, 쓰기 잠금은 하나만 얻을 수 있다. 읽기 잠금과 쓰기 잠금은 함께 있을 수 없다.
+card: cow | Cow | Cow::Borrowed("gem")\nCow::Owned(name) | 빌린 값과 주인으로서 가진 값 가운데 하나를 담는 열거형이다. 고칠 때만 새 값을 만들어 복제를 줄인다.
+
+== strkinds | out | strkind | slime
+say: 따옴표로 적은 "gate"를 문자열 리터럴이라고 하고, 타입은 &str이다. 매개변수의 타입이 &str인 함수에는 &String을 넘길 수 있다. 러스트가 &String을 &str로 바꿔 주기 때문이다. 그래서 글자를 읽기만 하는 함수는 보통 &str을 받는다.
+예: fn show(s: &str)이 있고 door가 String이면 show("gate")와 show(&door)를 모두 부를 수 있다.
+String의 일부를 빌린 참조는 &str이다. &door[0..2]는 배열의 슬라이스처럼 0번부터 2번 앞까지를 가리킨다. 번호는 바이트로 세고, 영어 글자는 하나에 1바이트다.
+ask: 글자의 길이를 돌려주는 size를 세 번 부른다. 출력은 무엇일까?
+code:
+fn size(s: &str) -> usize {
+    s.len()
+}
+fn main() {
+    let boss = String::from("clock");
+    let part = &boss[1..4];
+    println!("{}", size("sand"));
+    println!("{}", size(&boss));
+    println!("{}", size(part));
+}
+wrong:
+4\n5\n4
+4\n5\n5
+4\n8\n3
+explain: sand는 4글자, clock은 5글자다. &boss[1..4]는 1번, 2번, 3번 글자인 loc을 가리키므로 길이가 3이다. 마지막이 4인 보기는 4번 글자까지 들어간다고 본 것이고, 마지막이 5인 보기는 part가 boss 전체를 가리킨다고 본 것이다. 가운데가 8인 보기는 글자의 길이가 아니라 C의 포인터 크기 8바이트를 센다고 본 것이다.
+
+== staticfix | fix | static | bat
+say: 참조가 유효한 동안을 수명(lifetime)이라고 한다. 수명의 이름은 '로 시작한다. 문자열 리터럴은 실행 파일에 들어 있어서 프로그램이 끝날 때까지 쓸 수 있다. 이 수명의 이름이 'static이고, 문자열 리터럴의 타입을 빠짐없이 적으면 &'static str이다.
+함수가 참조를 돌려주면 컴파일러는 그 참조를 언제까지 써도 되는지 알아야 한다. 그래야 사라진 값을 읽는 코드를 막을 수 있다. 매개변수에 참조가 없으면 어디서 빌렸는지 알 수 없으므로 수명을 직접 적는다.
+예: fn door() -> &'static str { "gate" }
+오류에서 missing lifetime specifier는 수명 표시가 빠졌다는 뜻이다.
+ask: 레벨 12에 맞는 칭호 keeper를 출력하려 한다. 고쳐야 할 줄을 골라라.
+code:
+fn title(lv: i32) -> &str {
+    if lv > 9 {
+        "keeper"
+    } else {
+        "guard"
+    }
+}
+fn main() {
+    println!("{}", title(12));
+}
+line: 1
+fixed: fn title(lv: i32) -> &'static str {
+clue: title이 돌려주는 글자를 언제까지 쓸 수 있는지 컴파일러가 알지 못한다. 함수가 무엇을 돌려주는지 적은 곳을 찾아라.
+explain: title의 매개변수는 정수뿐이라서 돌려주는 참조를 어디서 빌렸는지 알 수 없다. keeper와 guard는 모두 문자열 리터럴이므로 반환 타입을 &'static str로 적으면 된다. 12는 9보다 크므로 keeper가 나온다.
+
+== lifefill | fill | lifefn | goblin
+say: 함수가 참조를 둘 받고 하나를 돌려주면, 컴파일러는 어느 쪽에서 빌린 참조인지 정하지 못한다. 부르는 코드를 검사할 때 함수의 몸통은 보지 않고 매개변수와 반환 타입만 보기 때문이다. 그래서 수명 이름으로 짝을 지어 준다.
+함수 이름 뒤에 <'a>를 적어 수명 이름을 만든다. 제네릭의 <T>를 적던 자리다. 그다음 반환 타입과, 돌려줄 참조를 받는 매개변수에 &'a를 적는다. 이름은 자유롭게 정할 수 있지만 보통 'a를 쓴다.
+예: fn right<'a>(x: &str, y: &'a str) -> &'a str은 y에서 빌린 글자를 돌려준다. x에는 'a가 없으므로 x를 돌려주면 컴파일되지 않는다.
+ask: seek는 찾는 시각을 출력하고 이름을 돌려준다. noon과 clock이 차례로 나오도록 빈칸을 채워라.
+code:
+fn seek<@1@>(s: @2@ str, t: &str)
+    -> &'a str {
+    println!("{}", t);
+    @3@
+}
+fn main() {
+    let boss = String::from("clock");
+    let win = seek(&boss, "noon");
+    println!("{}", win);
+}
+tokens: 'a | &'a | & | s | t
+answer: 'a | &'a | s
+hint:
+반환 타입에 쓴 수명 이름을 함수 이름 뒤에서 먼저 만들어야 한다.
+매개변수 t에는 수명 이름이 없으므로 t를 돌려줄 수 없다.
+explain: <'a>로 수명 이름을 만들고 s의 타입을 &'a str로 적으면, 돌려준 참조가 s에서 빌린 것임을 컴파일러가 안다. 그래서 win을 출력할 때 boss가 남아 있는지 검사할 수 있다. s에 &만 적으면 s를 돌려주는 줄에서 막힌다. t에는 'a가 없어서 t를 돌려주면 컴파일되지 않는다.
+
+== lifepick | pick | lifefn | ghost
+say: 수명 표시는 값이 남아 있는 시간을 늘리지 않고, 정해진 시간을 컴파일러에 알려 주기만 한다. 두 매개변수에 같은 'a를 적으면, 돌려받은 참조는 두 값이 모두 남아 있는 동안에만 쓸 수 있다. 어느 쪽이 돌아올지는 실행해야 알 수 있어서, 컴파일러가 먼저 사라지는 쪽에 맞추기 때문이다.
+예: sun과 moon을 넘겼는데 moon이 먼저 사라지면, 돌려받은 참조는 moon이 사라지기 전까지만 쓸 수 있다.
+중괄호로 묶은 블록 안에서 만든 변수는 블록이 끝날 때 사라진다. let x; 는 값을 나중에 넣을 변수를 만든다. 처음 한 번 넣을 때는 mut가 필요 없다.
+ask: 이 코드는 컴파일되지 않는다. 더 긴 이름을 출력하려면 어떻게 고쳐야 할까?
+code:
+fn longer<'a>(a: &'a str, b: &'a str)
+    -> &'a str {
+    if a.len() > b.len() { a } else { b }
+}
+fn main() {
+    let old = String::from("sunrise");
+    let win;
+    {
+        let new = String::from("noon");
+        win = longer(&old, &new);
+    }
+    println!("{}", win);
+}
+goal: none
+right: 출력하는 줄을 안쪽 블록의 마지막 줄로 옮긴다
+wrong:
+함수에 적은 'a를 모두 지워 컴파일러가 수명을 정하게 한다
+수명 이름 'a를 'long으로 바꿔 new를 더 오래 남긴다
+let win;을 let mut win;으로 바꾸고 나머지는 그대로 둔다
+explain: win은 old와 new가 모두 남아 있는 동안만 쓸 수 있다. new는 안쪽 블록이 끝날 때 사라지므로 그 안에서 출력해야 한다. 실제로 골라지는 것은 old지만, 컴파일러는 함수에 적힌 수명만 보고 검사한다. 'a를 지우면 어느 쪽에서 빌렸는지 알 수 없어 막힌다. 수명 이름을 바꾸거나 mut를 붙여도 new가 사라지는 것은 막지 못한다.
+
+== structfix | fix | lifestruct | mimic
+say: 참조를 담은 구조체에는 수명을 적어야 한다. 가리키던 값이 사라졌는데 구조체가 남아 있으면 사라진 값을 읽게 되기 때문이다. C의 컴파일러는 구조체에 담은 포인터가 이렇게 되어도 막지 않는다.
+구조체 이름 뒤에 <'a>를 적고 필드의 타입을 &'a str로 적으면, 구조체를 쓰는 동안 유효한 참조를 담을 수 있다. 필드의 타입이 &'static str이면 문자열 리터럴처럼 프로그램이 끝날 때까지 남는 글자만 담을 수 있다.
+예: struct Door<'a> { id: &'a str } 의 id에는 String을 빌린 참조를 담을 수 있다.
+오류에서 does not live long enough는 충분히 오래 남아 있지 않다는 뜻이다.
+ask: main은 그대로 두고 mina mage를 출력하려 한다. 고쳐야 할 줄을 골라라.
+code:
+struct Hero<'a> {
+    name: &'a str,
+    job: &'static str,
+}
+fn main() {
+    let job = String::from("mage");
+    let h = Hero {
+        name: "mina",
+        job: &job,
+    };
+    println!("{} {}", h.name, h.job);
+}
+line: 3
+fixed: job: &'a str,
+clue: 프로그램이 끝날 때까지 남는 글자만 받는 자리에 String에서 빌린 글자를 넣었다. 그 자리의 타입을 정한 곳을 찾아라.
+explain: main의 job은 String이라서 main이 끝날 때 정리된다. 그래서 &job은 &'static str 필드에 담을 수 없다. 필드를 &'a str로 적으면 구조체를 쓰는 동안 유효한 참조를 받으므로 &job을 담을 수 있다. name에 담은 mina는 문자열 리터럴이고, 더 오래 남는 글자이므로 &'a str 필드에 담아도 된다.
+
+== cellout | out | cell | slime
+say: mut 없이 만든 변수의 안쪽 값을 바꿀 수 있는 성질을 내부 가변성이라고 한다. 구조체 변수에 mut를 붙이면 모든 필드가 바뀔 수 있다. 필드 하나만 바꿀 수 있게 하려면 그 필드를 Cell에 담는다.
+Cell::new(값)은 값을 담고, get()은 안의 값을 복사해 꺼내고, set(값)은 안의 값을 새 값으로 바꾼다. get()이 참조가 아니라 복사한 값을 주므로, 빌려 읽는 도중에 값이 바뀌는 일이 없다. 그래서 mut 없이 바꿔도 안전하다. String처럼 Copy 타입이 아닌 값에는 get()을 쓸 수 없다.
+예: let cup = Cell::new(1); 다음에 cup.set(cup.get() + 3); 을 적으면 cup.get()은 4다.
+ask: mut 없이 만든 h의 체력을 두 번 바꾼다. 출력은 무엇일까?
+code:
+use std::cell::Cell;
+struct Hero {
+    id: i32,
+    hp: Cell<i32>,
+}
+fn main() {
+    let h = Hero {
+        id: 3,
+        hp: Cell::new(20),
+    };
+    let old = h.hp.get();
+    h.hp.set(old - 5);
+    h.hp.set(h.hp.get() * 2);
+    println!("{}", old);
+    println!("{} {}", h.id, h.hp.get());
+}
+wrong:
+30\n3 30
+20\n3 20
+20\n3 40
+explain: old에는 처음 값 20이 복사되므로 뒤에서 Cell을 바꿔도 20으로 남는다. 안의 값은 20 - 5 = 15가 되고, 다시 꺼내 2를 곱해 30이 된다. 30, 3 30은 old가 Cell을 계속 가리킨다고 본 것이다. 20, 3 20은 h에 mut가 없어 값이 바뀌지 않는다고 본 것이다. 20, 3 40은 둘째 get()이 처음 값 20을 꺼낸다고 본 것이다.
+
+== reforder | order | refcell | spider
+say: Cell의 get()은 벡터나 String에 쓸 수 없다. RefCell은 안의 값을 복사하지 않고 빌려 준다. borrow()는 읽으려고 빌리고, borrow_mut()는 바꾸려고 빌린다. 읽기는 여럿, 바꾸기는 하나라는 규칙은 같지만, 이 규칙을 컴파일할 때가 아니라 실행 중에 검사한다.
+빌린 것을 변수에 담으면 그 변수가 사라질 때까지 빌린 상태다. 바꾸려고 빌린 동안 다시 빌리면 패닉이 난다. drop(변수)는 변수를 그 자리에서 없애고, 빌린 상태도 그때 끝난다. 변수에 담지 않고 쓰면 그 줄이 끝날 때 빌리기가 끝난다.
+예: team이 점수 벡터를 담은 RefCell일 때 let mut t = team.borrow_mut(); 다음에 t[0] = 7; 을 적으면 첫 점수가 7로 바뀐다. t를 거쳐 값을 바꾸므로 t에 mut를 붙인다.
+ask: 가방 bag에는 보석 번호 4가 들어 있다. 번호 9를 넣고 [4, 9]를 출력하도록 줄을 차례로 놓아라.
+code:
+use std::cell::RefCell;
+fn main() {
+    let bag = RefCell::new(vec![4]);
+    @@
+}
+blocks:
+let mut b = bag.borrow_mut();
+b.push(9);
+drop(b);
+println!("{:?}", bag.borrow());
+decoy: let b = bag.borrow();
+hint:
+번호를 넣으려면 안의 벡터를 바꾸려고 빌려야 한다.
+출력하는 줄에서 bag을 다시 빌리므로, 그 전에 b를 없애야 한다.
+explain: borrow_mut()로 빌린 b로 9를 넣고, drop(b)에서 빌리기를 끝낸다. 그 뒤에 borrow()로 다시 빌려 [4, 9]를 출력한다. drop(b)보다 먼저 출력하면 컴파일은 되지만 실행 중에 패닉이 난다. borrow()로 빌린 b는 읽기만 할 수 있어 push를 부를 수 없다.
+
+== refpanic | fix | refcell | skull
+say: RefCell의 빌리기 규칙을 어긴 코드는 컴파일이 되지만, 실행 중에 패닉이 나서 프로그램이 멈춘다. 규칙을 지키는지 컴파일러가 미리 알 수 없는 코드까지 받아 주고, 빌릴 때마다 검사하기 때문이다. 그래서 RefCell을 쓴 코드는 꼭 실행해서 확인한다.
+borrow()의 결과를 변수에 담으면 빌린 상태가 이어진다. 앞에 *를 붙이면 안의 값을 뜻하고, 정수는 Copy 타입이라서 복사된다.
+예: 점수 pt가 RefCell일 때 let p = *pt.borrow(); 를 적으면 p에는 숫자가 복사되고, 빌린 상태는 그 줄에서 끝난다.
+패닉 안내에서 already borrowed는 이미 빌린 상태라는 뜻이다.
+ask: 체력 30에서 12를 줄이기 전과 줄인 뒤의 값을 old 30, now 18로 차례로 출력하려 한다. 고쳐야 할 줄을 골라라.
+code:
+use std::cell::RefCell;
+fn main() {
+    let hp = RefCell::new(30);
+    let old = hp.borrow();
+    *hp.borrow_mut() -= 12;
+    println!("old {}", old);
+    println!("now {}", hp.borrow());
+}
+line: 4
+fixed: let old = *hp.borrow();
+clue: 체력을 줄이려는 순간에 hp가 이미 빌린 상태여서 패닉이 났다. 빌린 상태가 시작되어 계속 이어지는 곳을 찾아라.
+explain: hp.borrow()의 결과를 old에 담으면 old가 사라지는 main의 끝까지 hp를 빌린 상태다. 그동안 borrow_mut()를 불러서 패닉이 났다. *hp.borrow()로 적으면 30이 old에 복사되고 빌리기는 그 줄에서 끝난다. 그래서 hp를 18로 줄여도 old는 30으로 남는다.
+
+== mutexout | out | mutex | goblin
+say: Mutex는 한 번에 한 곳에서만 안의 값을 다루게 하는 자물쇠다. 여러 일을 동시에 하는 프로그램이 같은 값을 함께 바꾸면 값이 어긋날 수 있어서 쓴다.
+lock()은 자물쇠를 잠그고 Result를 돌려준다. 여기서 unwrap()으로 꺼낸 것을 가드라고 한다. 가드 앞에 *를 붙이면 안의 값을 뜻하고, 가드를 그대로 출력하면 안의 값이 나온다.
+가드가 사라지면 자물쇠가 저절로 풀린다. 변수에 담은 가드는 그 블록이 끝날 때 사라지고, 담지 않은 가드는 그 줄이 끝날 때 사라진다.
+예: let m = Mutex::new(2); 다음에 *m.lock().unwrap() += 7; 을 적으면 안의 값은 9가 되고 자물쇠는 풀려 있다.
+ask: 금화 5개를 Mutex에 담고 여러 번 바꾼다. 출력은 무엇일까?
+code:
+use std::sync::Mutex;
+fn main() {
+    let gold = Mutex::new(5);
+    {
+        let mut g = gold.lock().unwrap();
+        *g += 3;
+    }
+    println!("{}", gold.lock().unwrap());
+    for i in 1..=3 {
+        *gold.lock().unwrap() += i;
+    }
+    println!("{}", gold.lock().unwrap());
+}
+wrong:
+5\n11
+8\n8
+8\n11
+explain: 가드 g는 Mutex 안의 값을 직접 바꾸므로 블록이 끝난 뒤에 8이 남는다. 반복문은 돌 때마다 자물쇠를 잠그고 풀면서 1, 2, 3을 더하므로 8 + 6 = 14가 된다. 5, 11은 g가 복사한 값이라서 3을 더한 일이 블록과 함께 사라진다고 본 것이다. 8, 8은 한 번 쓴 자물쇠를 다시 잠글 수 없다고 본 것이다. 8, 11은 반복할 때마다 8에서 다시 시작해 마지막 3만 더해진다고 본 것이다.
+
+== rworder | order | rwlock | bat
+say: RwLock은 읽기와 쓰기를 나누어 잠그는 타입이다. read()로 얻는 읽기 잠금은 여럿 둘 수 있다. 읽기만 하면 값이 어긋나지 않기 때문이다. write()로 얻는 쓰기 잠금은 하나만 둘 수 있고, 읽기 잠금이 남아 있으면 얻을 수 없다.
+read()와 write()는 잠금을 얻을 때까지 기다린다. try_write()는 기다리지 않고, 쓰기 잠금을 얻으면 Ok, 못 얻으면 Err를 바로 돌려준다. is_ok()는 Ok일 때 true, Err일 때 false다.
+잠금은 Mutex의 가드처럼 사라질 때 풀린다. 변수에 담은 잠금은 drop으로 먼저 없앨 수 있다.
+예: 지도 map의 읽기 잠금 p가 남아 있을 때 map.try_write()는 Err를 돌려준다.
+ask: 읽기 잠금 r이 있을 때와 없앤 뒤에 쓰기 잠금을 얻을 수 있는지 차례로 확인한다. false true가 한 줄에 나오도록 줄을 놓아라.
+code:
+use std::sync::RwLock;
+fn main() {
+    let hp = RwLock::new(40);
+    let r = hp.read().unwrap();
+    @@
+}
+blocks:
+let a = hp.try_write().is_ok();
+drop(r);
+let b = hp.try_write().is_ok();
+println!("{} {}", a, b);
+decoy: drop(hp);
+hint:
+a에는 쓰기 잠금을 얻지 못한 결과가 들어가야 한다.
+쓰기 잠금을 막는 것은 hp가 아니라 읽기 잠금 r이다.
+explain: r이 남아 있는 동안 try_write()는 Err를 돌려주므로 a는 false다. drop(r)로 읽기 잠금이 풀린 뒤에는 Ok를 돌려주므로 b는 true다. drop(hp)는 잠금이 아니라 RwLock을 통째로 없애려는 줄이다. r이 hp를 빌린 상태라서 컴파일되지 않는다.
+
+== bosscow | out | cow | boss!
+say: 시간의 사서: "이름이 충분히 길면 그대로 두어라. 고칠 때만 새 종이를 꺼내라."
+Cow는 빌린 글자와 새로 만든 String 가운데 하나를 담는 열거형이다. Cow::Borrowed에는 빌린 &str을, Cow::Owned에는 String을 담는다. 고칠 필요가 없을 때 빌린 글자를 그대로 돌려주면 복제에 드는 메모리와 시간을 아낀다. Cow를 출력하면 안의 글자가 나온다. Cow<'a, str>의 'a는 빌린 글자의 수명이다.
+format!은 println!과 쓰는 법이 같지만, 출력하지 않고 String을 만들어 돌려준다.
+예: format!("{}?", "gate")는 gate? 라는 String이다. if let Cow::Owned(_) = x 는 x에 String이 담겼을 때만 그 아래 블록을 실행한다.
+ask: seal은 짧은 이름에만 글자를 붙인다. 출력은 무엇일까?
+code:
+use std::borrow::Cow;
+fn seal<'a>(s: &'a str) -> Cow<'a, str> {
+    if s.len() > 4 {
+        Cow::Borrowed(s)
+    } else {
+        Cow::Owned(format!("{}!!", s))
+    }
+}
+fn main() {
+    for s in ["night", "dawn"] {
+        let c = seal(s);
+        if let Cow::Owned(_) = c {
+            println!("new {}", c);
+        } else {
+            println!("old {}", c);
+        }
+    }
+}
+wrong:
+new night\nnew dawn!!
+old night\nold dawn!!
+old night\nnew dawn
+explain: night는 5글자라서 빌린 글자가 그대로 담기고 old night가 나온다. dawn은 4글자라서 format!으로 만든 String이 담기고 new dawn!!가 나온다. new night가 나온다고 보면 Cow에 담을 때 늘 String을 만든다고 여긴 것이다. old dawn!!가 나온다고 보면 seal이 &str을 받았으니 돌려주는 값이 모두 빌린 글자라고 여긴 것이다. 느낌표가 없는 new dawn은 Cow에 처음 받은 글자가 남는다고 본 것이다.
+
+== bossimpl | fill | lifestruct | boss!
+say: 시간의 사서: "빌린 이름을 적은 기록이구나. 고치려면 빌렸다는 표시부터 남겨라."
+구조체에 수명을 적었으면 impl 줄에 수명 표시를 넣어야 한다. 이때 Door<'_>처럼 적는다. '_는 이름 없는 수명이고, 구조체 안에 빌린 값이 있다는 것을 드러낸다. 구조체에 적은 'a는 그 구조체 안에서만 쓰는 이름이라서, impl 줄에 그대로 적으면 모르는 이름이라는 오류가 난다.
+Cell 필드를 바꾸는 메서드는 &self로 충분하다. set()은 mut 없이 값을 바꾸기 때문이다. &mut self를 받는 메서드는 let mut로 만든 변수에서만 부를 수 있다.
+예: 빌린 글자 id와 Cell<i32> 필드 n이 있는 구조체 Door<'a>의 메서드는 impl Door<'_> { } 안에 적는다. 그 메서드에 self.n.set(1); 을 적으면 n에 담긴 값이 1로 바뀐다.
+ask: 체력이 40인 mina가 13만큼 공격받는다. mina 27이 출력되도록 빈칸을 채워라.
+code:
+use std::cell::Cell;
+struct Hero<'a> {
+    name: @1@ str,
+    hp: Cell<i32>,
+}
+impl Hero<@2@> {
+    fn hit(@3@, n: i32) {
+        self.hp.set(self.hp.get() - n);
+    }
+}
+fn main() {
+    let h = Hero {
+        name: "mina",
+        hp: Cell::new(40),
+    };
+    h.hit(13);
+    println!("{} {}", h.name, h.hp.get());
+}
+tokens: &'a | 'a | '_ | &self | &mut self
+answer: &'a | '_ | &self
+hint:
+name은 글자를 빌려 담는 필드이므로 첫 빈칸에는 &가 있어야 한다.
+impl 줄에는 'a라는 이름을 만든 곳이 없고, h는 mut 없이 만들었다.
+explain: name은 글자를 빌린 참조이므로 &'a str로 적는다. impl 줄에는 수명이 있다는 표시만 하면 되므로 Hero<'_>로 적는다. 여기에 'a를 적으면 만든 적이 없는 이름이라서 막힌다. hp는 Cell에 담겨 있어 &self로 40을 27로 바꿀 수 있다. &mut self로 적으면 h에 mut가 없어서 h.hit(13); 에서 막힌다.
+
+== bosslock | out | mutex | boss!
+say: 시간의 사서: "문은 안에서 잠갔다. 기다리지 않는 자는 빈손으로 돌아간다."
+lock()은 이미 잠긴 자물쇠를 만나면 풀릴 때까지 기다린다. 가드를 가진 채 같은 Mutex에 lock()을 또 부르면 자물쇠를 풀 곳이 없어 프로그램이 멈출 수 있다. try_lock()은 한 번만 해 보고, 잠갔으면 Ok(가드)를, 못 잠갔으면 Err를 바로 돌려준다.
+Mutex는 &로 넘겨도 안의 값을 바꿀 수 있다. 한 번에 한 곳만 값을 다루도록 자물쇠가 지켜 주므로 &mut가 필요 없다.
+예: fn fill(cup: &Mutex<i32>) 안에 if let Ok(mut c) = cup.try_lock() { *c += 1; } 을 적으면 자물쇠를 잠갔을 때만 1을 더한다. 가드 c를 거쳐 값을 바꾸므로 mut를 붙인다.
+ask: 체력이 60인 보스를 strike로 두 번 공격한다. 출력은 무엇일까?
+code:
+use std::sync::Mutex;
+fn strike(hp: &Mutex<i32>, n: i32) {
+    if let Ok(mut g) = hp.try_lock() {
+        *g -= n;
+    } else {
+        println!("locked");
+    }
+}
+fn main() {
+    let hp = Mutex::new(60);
+    let g = hp.lock().unwrap();
+    strike(&hp, 10);
+    drop(g);
+    strike(&hp, 25);
+    println!("{}", hp.lock().unwrap());
+}
+wrong:
+25
+locked\n25
+locked\nlocked\n60
+explain: 첫 공격 때는 main의 가드 g가 남아 있어서 try_lock()이 Err를 돌려주고 locked가 나온다. drop(g)로 자물쇠가 풀린 뒤에는 둘째 공격이 들어가 60 - 25 = 35가 된다. 25만 나오는 보기는 잠겨 있어도 두 공격이 모두 들어간다고 본 것이다. locked, 25는 실패한 공격이 자물쇠가 풀린 뒤에 다시 실행된다고 본 것이다. locked, locked, 60은 drop(g)를 해도 자물쇠가 풀리지 않는다고 본 것이다.

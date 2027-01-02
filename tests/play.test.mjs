@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { load, saveKey } from '../app/js/chapters.js';
+import { load, saveKey, trackOf } from '../app/js/chapters.js';
 
 // 단원 번호를 주면 그 단원을 시험한다: node tests/play.test.mjs 1
 const CH = Number(process.argv[2] || 11); const { STAGES, CONCEPTS, CHAPTER } = await load(CH); const KEY = saveKey(CH);
@@ -201,7 +201,7 @@ async function golem() {
   await act(p, 'show').click(); await act(p, 'retry').click(); assert.ok((await p.locator('.answer-view:visible').innerText()).includes('item > largest')); await act(p, 'hint').click(); assert.ok(await p.locator('.hint-list p:visible').count()); await solve(p); await result(p, 'ok'); await fits(p, '최대값');
   ok('골렘: 빈 프로그램 안내, 벽, 고치기, 정답 보기, 힌트');
   // 단원을 바꿔도 진도가 따로 남는다
-  await p.goto(`${URL0}?fast=1`); await act(p, 'map').click(); await fits(p, '단원 고르기'); await p.screenshot({ path: `${shots}/map.png` }); assert.equal(await p.locator('[data-chapter]').count(), 17);
+  await p.goto(`${URL0}?fast=1`); await act(p, 'map').click(); await fits(p, '단원 고르기'); await p.screenshot({ path: `${shots}/map.png` }); assert.equal(await p.locator('[data-chapter]').count(), trackOf(CH).nos.length); await p.locator('[data-track]:not(.here)').click(); assert.notEqual(await p.locator('[data-chapter]').first().getAttribute('data-chapter'), String(trackOf(CH).nos[0]), 'C와 러스트 단추를 눌러도 목록이 그대로다'); await fits(p, '다른 언어 목록'); await p.locator('[data-track]:not(.here)').click();
   // 고르면 제목 화면을 거치지 않고 그 단원의 문제가 열린다
   const pick = async (no, title) => { await p.locator(`[data-chapter="${no}"]`).click(); await p.waitForFunction((n) => document.querySelector('#chapterLabel')?.textContent.includes(` ${n}장`), no); assert.equal(await screen(p), 'battle', `${no}장을 골랐는데 문제가 안 열림`); assert.ok(!p.url().includes('go=')); const at = await p.evaluate(() => window.__game.state.stage); await act(p, 'quit').click(); assert.equal(await p.locator('#titleName').innerText(), title); return at; };
   assert.equal(await pick(11, '화살의 방'), 0); await p.screenshot({ path: `${shots}/title11.png` });

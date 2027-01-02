@@ -2,7 +2,7 @@
   "id": "./",
   "name": "메모리 던전",
   "short_name": "메모리 던전",
-  "description": "골렘으로 몬스터를 물리치며 C를 익히는 게임",
+  "description": "몬스터를 물리치며 C와 러스트를 익히는 게임",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

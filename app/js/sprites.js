@@ -66,6 +66,40 @@ export const SPRITES = {
       '...kkkkkk...'
     ]
   ],
+  crab: [
+    [
+      '..rrr......rrr..',
+      '.rrkrr....rrkrr.',
+      '.rk.krr..rrk.kr.',
+      '.rr..rr..rr..rr.',
+      '.rrrrr....rrrrr.',
+      '..rrrkww.wwkrr..',
+      '...rrwkw.wkwrr..',
+      '....rwwwrwwwr...',
+      '..rrrrrrrrrrrrr.',
+      '.rrrorrrrrrrorrr',
+      '.rrrrrkkkkkrrrrr',
+      '..rrrrrrrrrrrrr.',
+      '.rr.rr.....rr.rr',
+      '.r..r.......r..r',
+    ],
+    [
+      '................',
+      '..rrr......rrr..',
+      '.rrrrr....rrrrr.',
+      '.rkkrr....rrkkr.',
+      '.rrrrr....rrrrr.',
+      '..rrrkww.wwkrr..',
+      '...rrwkw.wkwrr..',
+      '....rwwwrwwwr...',
+      '..rrrrrrrrrrrrr.',
+      '.rrrorrrrrrrorrr',
+      '.rrrrrkkkkkrrrrr',
+      '..rrrrrrrrrrrrr.',
+      '..rrrr.....rrrr.',
+      '..r..r.....r..r.',
+    ],
+  ],
   golem: [
     [
       '..kkkkkkkk..',

@@ -1,7 +1,7 @@
-// content/chNN.txt(사람이 쓴 원고) → app/js/data/chNN.js(게임 자료)
+// content/chNN.txt(사람이 쓴 원고) → app/js/data/chNN.js(게임 자료). 러스트는 content/rNN.txt → app/js/data/rNN.js이고 단원 번호는 100 + NN이다
 // 정답, 변수 변화, 화면 출력, 틀린 조립의 결과는 모두 gcc와 gdb로 실제로 돌려서 얻는다.
 //   node tools/build.mjs          모든 단원
-//   node tools/build.mjs 5 6      고른 단원만
+//   node tools/build.mjs 5 6      고른 단원만(러스트는 r5 r6)
 //   --check                       파일을 쓰지 않고, 지금 있는 자료와 같은지만 본다
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -10,15 +10,16 @@ import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { josa } from '../app/js/josa.js';
+import { causeRust, panicWhy, rustRunner } from './rust.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..'); const WORK = join(tmpdir(), 'cgame-build'); const CACHE = join(WORK, 'cache'); mkdirSync(CACHE, { recursive: true });
 const TOOL = createHash('md5').update(readFileSync(join(root, 'tools/rt.c'))).update(readFileSync(join(root, 'tools/trace.py'))).digest('hex');
 // 끝없이 나오는 출력은 앞의 여섯 줄만 보여 준다
 const short = (s = '') => { const t = s.slice(0, 160).split('\n'); return t.length > 8 ? `${t.slice(0, 6).join('\n')}\n⋯` : t.join('\n'); };
 const RT = join(WORK, `rt-${TOOL.slice(0, 8)}.o`); if (!existsSync(RT)) execFileSync('gcc', ['-g', '-c', '-w', join(root, 'tools/rt.c'), '-o', RT]);
-const KEYS = ['say', 'ask', 'code', 'raw', 'input', 'vars', 'right', 'wrong', 'line', 'fixed', 'tokens', 'answer', 'blocks', 'decoy', 'more', 'hint', 'clue', 'explain', 'check', 'label', 'goal', 'copy', 'titles', 'card', 'warn'];
+const KEYS = ['say', 'ask', 'code', 'raw', 'input', 'vars', 'right', 'wrong', 'line', 'fixed', 'tokens', 'answer', 'blocks', 'decoy', 'more', 'hint', 'clue', 'explain', 'check', 'label', 'goal', 'copy', 'titles', 'card', 'warn', 'still', 'test'];
 const PRE = '#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <ctype.h>\n#include <math.h>\n#include <time.h>\n#include <limits.h>\n#include <assert.h>\n#include <stdarg.h>\n';
-let jobs = 0; const wait = []; const LANES = 4;
+let jobs = 0; const wait = []; let LANES = 4; let rust = false; // rust: 지금 만드는 단원이 러스트인가
 const lane = async (f) => { if (jobs >= LANES) await new Promise((r) => wait.push(r)); jobs += 1; try { return await f(); } finally { jobs -= 1; wait.shift()?.(); } };
 const sh = (cmd, args, o) => new Promise((r) => execFile(cmd, args, { maxBuffer: 1e7, ...o }, (e, so, se) => r({ code: e ? (e.killed ? 'time' : e.code ?? 1) : 0, out: so, err: se })));
 for (const d of readdirSync(WORK)) if (d.startsWith('w-')) try { if (Date.now() - statSync(join(WORK, d)).mtimeMs > 6e5) rmSync(join(WORK, d), { recursive: true, force: true }); } catch { /* 쓰는 중 */ }
@@ -35,8 +36,11 @@ export function split(code, raw) {
     return { name: f.name, text: `${text}\n`, shift };
   });
 }
+const runRust = rustRunner({ root, WORK, CACHE, sh, lane });
 let seq = 0;
-async function run(code, { raw, input = '', trace } = {}) {
+async function run(code, opt = {}) {
+  if (rust) return runRust(code, opt);
+  const { raw, input = '', trace } = opt;
   const key = createHash('md5').update(JSON.stringify([TOOL, code, raw, input, trace, 3])).digest('hex'); const file = join(CACHE, key);
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
   return lane(async () => {
@@ -122,9 +126,10 @@ const whyWarned = (r, goal) => {
   return '';
 };
 const say = (r, goal) => {
-  if (r.kind === 'compile') { const e = r.notes.find((n) => n.kind === 'error'); const at = e?.line > 0 ? `${e.line}번째 줄` : '프로그램'; const why = e && cause(e.text || '', at); if (why) return `컴파일되지 않았다. ${why}`; return e ? `컴파일되지 않았다. 컴파일러가 ${e.line > 0 ? `${e.line}번째 줄 근처에서 ` : ''}받아들일 수 없는 곳을 찾았다.` : `컴파일은 됐지만 링크에서 멈췄다.${r.link ? ` ${r.link}라는 함수를 찾지 못했다.` : ''}`; }
+  if (r.kind === 'compile') { const e = r.notes.find((n) => n.kind === 'error'); const at = e?.line > 0 ? `${e.line}번째 줄` : '프로그램'; const why = e && (rust ? causeRust(e, at) : cause(e.text || '', at)); if (why) return `컴파일되지 않았다. ${why}`; return e ? `컴파일되지 않았다. 컴파일러가 ${e.line > 0 ? `${e.line}번째 줄 근처에서 ` : ''}받아들일 수 없는 곳을 찾았다.` : `컴파일은 됐지만 링크에서 멈췄다.${r.link ? ` ${r.link}라는 함수를 찾지 못했다.` : ''}`; }
   const sure = whyWarned(r, goal); const more = sure && ` ${sure}`;
   if (r.kind === 'time') return `프로그램이 끝나지 않고 계속 돈다.${more}`;
+  if (r.kind === 'panic') return `${r.panic?.line ? `${r.panic.line}번째 줄에서 ` : ''}패닉이 나서 프로그램이 멈췄다. ${panicWhy(r.panic?.text || '')}`.trim();
   if (r.kind === 'crash') return `실행하는 도중에 프로그램이 죽었다. ${sure || '첫 줄부터 실행되는 순서대로 따라가며 변수에 든 값을 적어 보고, 그 값으로 실행할 수 없는 줄을 찾아라.'}`;
   if (r.bad & 2) return '빌린 크기를 넘겨서 썼다. 빌리지 않은 자리의 값이 망가진다.';
   if (r.bad) return '이미 돌려준 메모리를 또 돌려주거나, 빌리지 않은 것을 돌려줬다.';
@@ -146,8 +151,8 @@ async function item(it, no, first, bossHp, bad) {
   for (const set of sets) {
     const fillIn = (s, more = {}) => { let t = s || ''; for (const [k, v] of Object.entries({ ...set, ...more }).sort((a, b) => b[0].length - a[0].length)) t = t.replace(new RegExp(`\\$${k}(?:\\{(은|을|이|과)\\})?`, 'g'), (_, j) => (j ? josa(v, j) : v)); return t; };
     const d = { say: paragraphs(fillIn(it.say)), ask: fillIn(it.ask), input: it.input ? fillIn(it.input) : undefined };
-    if (first && first === it) d.say = `문제에 나오는 코드는 화면에 글자를 출력하는 것처럼 컴퓨터가 할 일을 적은 글이고, 몬스터를 때리는 명령은 들어 있지 않다. 골렘이 몬스터를 치는 것은 네가 답을 맞혀서 받는 보상이다.\n${d.say}`;
-    const opt = { raw, input: d.input || '' }; let goal; let shown = fillIn(it.code); let out = '';
+    if (first && first === it) d.say = `문제에 나오는 코드는 화면에 글자를 출력하는 것처럼 컴퓨터가 할 일을 적은 글이고, 몬스터를 때리는 명령은 들어 있지 않다. ${rust ? '꽃게가' : '골렘이'} 몬스터를 치는 것은 네가 답을 맞혀서 받는 보상이다.\n${d.say}`;
+    const opt = { raw, input: d.input || '', still: Boolean(it.still) || undefined, test: Boolean(it.test) || undefined }; let goal; let shown = fillIn(it.code); let out = '';
     if (bossHp) { d.foeHp = bossHp; d.foeAfter = bossHp - 30; }
     if (it.kind === 'out') {
       goal = await run(shown, { ...opt, trace: true }); if (goal.kind !== 'ok') { note(`실행 실패 ${goal.kind} ${goal.err || ''}`); continue; }
@@ -159,13 +164,13 @@ async function item(it, no, first, bossHp, bad) {
       if (it.check !== undefined) { const c = await run(fillIn(it.check) || shown, opt); if (c.kind !== 'ok' || c.out !== fillIn(it.right)) note(`확인 코드의 결과가 정답과 다르다: ${c.kind} ${c.out}`); }
       if (shown && !it.check && it.goal !== 'none') { goal = await run(shown, { ...opt, trace: true }); if (goal.kind !== 'ok') note(`보여 준 코드가 안 돈다(일부러면 goal: none): ${goal.kind} ${goal.err || ''}`); }
     } else if (it.kind === 'fix') {
-      const n = Number(it.line); const ls = shown.split('\n'); const broken = await run(shown, opt); const fixed = it.fixed === '(지움)' ? [] : fillIn(it.fixed).split('\n'); const good = [...ls.slice(0, n - 1), ...fixed, ...ls.slice(n)].join('\n');
+      const n = Number(it.line); const ls = shown.split('\n'); const broken = await run(shown, opt); const fixed = it.fixed === '(지움)' ? [] : fillIn(it.fixed).split('\n').map((l, _, all) => (rust && !/^\s/.test(all[0]) ? ls[n - 1]?.match(/^\s*/)[0] + l : l)); const good = [...ls.slice(0, n - 1), ...fixed, ...ls.slice(n)].join('\n');
       goal = await run(good, { ...opt, trace: true }); if (goal.kind !== 'ok') { note(`고친 코드가 안 돈다: ${goal.kind} ${goal.err || ''}`); continue; }
       out = goal.out; if (goal.notes.length) note(`고친 코드에 경고: ${goal.notes[0].text}`);
       if (broken.kind === 'ok' && broken.out === goal.out && broken.left === goal.left && !broken.notes.length) note('고치기 전과 후가 같다');
       d.kind = 'fix'; d.clue = it.clue || ''; if (!d.clue) note('clue(틀린 줄을 골랐을 때 알려 줄 단서)가 없다'); d.code = shown; d.line = n; d.fixedCode = good; d.goal = out;
       const e = broken.notes?.find((x) => x.kind === 'error') || broken.notes?.[0];
-      d.trouble = broken.kind === 'compile' ? { title: '컴파일러의 오류 안내', text: e ? `${e.line}번째 줄: ${e.text}` : `링크 오류: ${broken.link || ''} 함수를 찾을 수 없음` } : { title: '지금 실행한 결과', text: broken.kind === 'time' ? '끝나지 않고 계속 돈다' : broken.kind === 'crash' ? `${broken.out ? `${broken.out}\n` : ''}실행하는 도중에 죽었다` : broken.left > goal.left ? `${broken.out}\n(빌린 메모리 ${broken.left}개를 돌려주지 않았다)` : broken.out || '(아무것도 나오지 않음)' };
+      d.trouble = broken.kind === 'compile' ? { title: '컴파일러의 오류 안내', text: e ? `${e.line}번째 줄: ${e.text}${rust && e.code.startsWith('E') ? ` (${e.code})` : ''}${e.label ? `\n${e.label}` : ''}` : `링크 오류: ${broken.link || ''} 함수를 찾을 수 없음` } : { title: '지금 실행한 결과', text: broken.kind === 'time' ? '끝나지 않고 계속 돈다' : broken.kind === 'panic' ? `${broken.out ? `${broken.out}\n` : ''}패닉(${broken.panic?.line || '?'}번째 줄): ${broken.panic?.text || ''}` : broken.kind === 'crash' ? `${broken.out ? `${broken.out}\n` : ''}실행하는 도중에 죽었다` : broken.left > goal.left ? `${broken.out}\n(빌린 메모리 ${broken.left}개를 돌려주지 않았다)` : broken.out || '(아무것도 나오지 않음)' };
       { const t = d.trouble.text.split('\n'); if (t.length > 8) d.trouble.text = `${t.slice(0, 6).join('\n')}\n⋯ 이렇게 계속 나온다`; }
       if (d.trouble.text.includes('\ufffd')) d.trouble.text = '알아볼 수 없는 글자가 나온다';
       if (!ls[n - 1]?.trim() || /^--- /.test(ls[n - 1])) note('고칠 줄이 비어 있거나 파일 이름 줄이다');
@@ -181,7 +186,7 @@ async function item(it, no, first, bossHp, bad) {
       await Promise.all(all.map(async (ids) => { if (ids.join() === ans.join()) return; const r = await run(made(ids), opt); if (same(r, goal)) d.also.push(ids.join()); else d.outcomes[ids.join()] = [say(r, goal), short(r.out)]; }));
       if (d.also.length) note(`다른 답도 통과한다: ${d.also.slice(0, 4).map((k) => k.split(',').map((i) => tokens[i]).join(' / ')).join(' ; ')}`);
     } else if (it.kind === 'order') {
-      const blocks = it.blocks.split('\n').filter((l) => l.trim()); const fake = lines(it.decoy); const all = [...blocks, ...fake].map((b) => fillIn(b)); const [pre, post] = shown.replace(/^\s*@@(\n\s*@@)*$/m, '@@').split(/^@@$/m).map((s) => s.replace(/^\n|\n$/g, ''));
+      const blocks = it.blocks.split('\n').filter((l) => l.trim()); const fake = lines(it.decoy); const gap = rust ? shown.match(/^( *)@@/m)?.[1] || '' : ''; const all = [...blocks, ...fake].map((b) => (gap && !b.startsWith(gap) ? gap : '') + fillIn(b)); const [pre, post] = shown.replace(/^\s*@@(\n\s*@@)*$/m, '@@').split(/^@@$/m).map((s) => s.replace(/^\n|\n$/g, ''));
       if (post === undefined) { note('code에 @@ 줄이 없다'); continue; }
       const made = (ids) => [pre, ...ids.map((i) => all[i]), post].filter((s) => s !== '').join('\n'); const ans = blocks.map((_, i) => i);
       goal = await run(made(ans), { ...opt, trace: true }); if (goal.kind !== 'ok') { note(`정답 코드가 안 돈다: ${goal.kind} ${goal.err || ''}`); continue; }
@@ -205,6 +210,7 @@ async function item(it, no, first, bossHp, bad) {
       }));
       d.also.sort();
     } else { note(`모르는 종류 ${it.kind}`); continue; }
+    if (rust && goal?.kind === 'ok') { const g = await run(d.fixedCode || (d.kind === 'fill' ? shown.replace(/@(\d)@/g, (_, k) => d.tokens[d.solution[k - 1]]) : d.pre !== undefined ? [d.pre, ...d.solution.map((i) => d.blocks[i]), d.post].filter((s) => s !== '').join('\n') : shown), { ...opt, again: 1 }); if (g.out !== goal.out) note('돌릴 때마다 출력이 다르다'); if (goal.odd) note(`변수를 보여 주지 못했다: ${goal.odd.join(' / ')}`); }
     if (goal?.frames) { const total = (d.fixedCode || (d.pre !== undefined ? [d.pre, ...d.solution.map((i) => d.blocks[i]), d.post].filter((s) => s !== '').join('\n') : shown)).split('\n').length; d.frames = thin(goal.frames.filter((f) => f.line > 0 && f.line <= total)); }
     // 문제 글이 말한 출력과 실제 출력이 같아야 한다. 정답이라고 적은 답이 엉뚱한 결과를 내는 원고를 여기서 잡는다
     if (d.outcomes) { d.outcomes = Object.fromEntries(Object.entries(d.outcomes).sort(([a], [b]) => (a < b ? -1 : 1))); d.also.sort(); } // 동시에 돌린 결과라 끝난 순서가 매번 다르다
@@ -219,9 +225,11 @@ async function item(it, no, first, bossHp, bad) {
   }
   return list;
 }
+const fileName = (no) => (no >= 100 ? `r${String(no - 100).padStart(2, '0')}` : `ch${String(no).padStart(2, '0')}`);
 export async function build(no) {
-  const src = join(root, 'content', `ch${String(no).padStart(2, '0')}.txt`); const ch = parse(readFileSync(src, 'utf8')); const bad = []; const [num, title, boss, art] = ch.head || [];
-  if (Number(num) !== no) bad.push(`${no}장: 머리줄이 잘못됐다`);
+  rust = no >= 100; LANES = rust ? 2 : 4; // 러스트 컴파일러는 메모리를 많이 쓴다
+  const src = join(root, 'content', `${fileName(no)}.txt`); const ch = parse(readFileSync(src, 'utf8')); const bad = []; const [num, title, boss, art] = ch.head || [];
+  if (Number(num) !== no % 100) bad.push(`${no}장: 머리줄이 잘못됐다`);
   const concepts = Object.fromEntries(ch.cards.map((c) => { const [id, name, code, back] = c.split(' | ').map((s) => s.trim()); if (!back) bad.push(`${no}장 카드: ${c}`); return [id, { name, code: (code || '').replace(/\\(\\|n)/g, (_, c) => (c === 'n' ? '\n' : '\\')), back }]; }));
   const bosses = ch.items.filter((i) => i.foe?.endsWith('!')); const stages = await Promise.all(ch.items.map(async (it) => {
     const boss_ = it.foe?.endsWith('!'); if (!concepts[it.concept]) bad.push(`${no}장 ${it.id}: 카드 ${it.concept}가 없다`);
@@ -232,15 +240,15 @@ export async function build(no) {
   }));
   for (const c of Object.keys(concepts)) if (!ch.items.some((i) => i.concept === c)) bad.push(`${no}장: 카드 ${c}를 얻을 문제가 없다`);
   if (new Set(ch.items.map((i) => i.id)).size !== ch.items.length) bad.push(`${no}장: id가 겹친다`);
-  const data = { chapter: { no, floor: 1, title, boss, copy: `${ch.copy} 틀리면 골렘의 체력이 5 줄지만 게임이 끝나지는 않고, 틀린 문제는 다음 날 다시 나온다.`, art: [['golem', 8], [art || `boss~${no}`, art ? 6 : 5]], fighter: ['golem', 4], win: '퍽! 정답이다', lose: '틀렸다!' }, titles: (ch.titles || '').split(',').map((s) => s.trim()), concepts, stages };
+  const data = { chapter: { no, floor: 1, title, boss, copy: `${ch.copy} 틀리면 ${rust ? '꽃게' : '골렘'}의 체력이 5 줄지만 게임이 끝나지는 않고, 틀린 문제는 다음 날 다시 나온다.`, art: [[rust ? 'crab' : 'golem', rust ? 7 : 8], [art || `boss~${no}`, art ? 6 : 5]], fighter: [rust ? 'crab' : 'golem', rust ? 3 : 4], win: rust ? '싹둑! 정답이다' : '퍽! 정답이다', lose: '틀렸다!' }, titles: (ch.titles || '').split(',').map((s) => s.trim()), concepts, stages };
   return { data, bad, src: ch };
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2); const check = args.includes('--check'); let nos = args.filter((a) => /^\d+$/.test(a)).map(Number);
-  if (!nos.length) nos = readdirSync(join(root, 'content')).map((f) => Number(f.match(/^ch(\d+)\.txt$/)?.[1])).filter(Boolean);
+  const args = process.argv.slice(2); const check = args.includes('--check'); let nos = args.filter((a) => /^r?\d+$/.test(a)).map((a) => (a[0] === 'r' ? 100 + Number(a.slice(1)) : Number(a)));
+  if (!nos.length) nos = readdirSync(join(root, 'content')).map((f) => f.match(/^(ch|r)(\d+)\.txt$/)).filter(Boolean).map((m) => Number(m[2]) + (m[1] === 'r' ? 100 : 0));
   let fail = 0;
   for (const no of nos) {
-    const t = Date.now(); const { data, bad } = await build(no); const out = join(root, 'app/js/data', `ch${String(no).padStart(2, '0')}.js`); const text = `// tools/build.mjs가 content에서 만든 파일이다. 직접 고치지 않는다\nexport default ${JSON.stringify(data)};\n`;
+    const t = Date.now(); const { data, bad } = await build(no); const out = join(root, 'app/js/data', `${fileName(no)}.js`); const text = `// tools/build.mjs가 content에서 만든 파일이다. 직접 고치지 않는다\nexport default ${JSON.stringify(data)};\n`;
     if (check && !bad.length && (!existsSync(out) || readFileSync(out, 'utf8') !== text)) bad.push(`${no}장: 원고와 게임 자료가 다르다. node tools/build.mjs ${no}을 돌려라`);
     if (!check) writeFileSync(out, text);
     console.log(`${bad.length ? '✗' : '✓'} ${no}장 ${data.stages.length}문제, ${Math.round(text.length / 1024)}KB, ${((Date.now() - t) / 1000).toFixed(0)}초`); bad.forEach((b) => console.log(`   ${b}`)); fail += bad.length;

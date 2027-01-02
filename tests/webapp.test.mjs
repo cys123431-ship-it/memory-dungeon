@@ -1,4 +1,5 @@
 // 웹앱 시험: 인터넷을 끊어도 모든 단원이 열리고, 옛 주소의 진도가 옮겨진다
+import { TRACKS, countOf, labelOf } from '../app/js/chapters.js';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -17,8 +18,8 @@ try {
   await p.goto(`${URL0}${q}#save=%7Bbroken`); await p.waitForFunction(() => window.__game); assert.equal(await p.evaluate(() => window.__game.state.stage), 5);
   console.log('✓ 잘린 주소로 들어와도 하던 진도가 그대로다');
   await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => navigator.serviceWorker.controller); if (srv) srv.kill(); await ctx.setOffline(true);
-  for (let no = 1; no <= 17; no++) { await p.goto(`${URL0}?ch=${no}`); await p.waitForFunction(() => window.__game); assert.ok((await p.locator('#chapterLabel').textContent()).includes(String(no)), `${no}장`); }
-  console.log('✓ 인터넷이 끊겨도 17개 단원이 모두 열린다'); assert.deepEqual(errors, []);
+  const nos = TRACKS.flatMap((t) => t.nos).filter(countOf); for (const no of nos) { await p.goto(`${URL0}?ch=${no}`); await p.waitForFunction(() => window.__game); assert.ok((await p.locator('#chapterLabel').textContent()).includes(labelOf(no)), `${no}장`); }
+  console.log(`✓ 인터넷이 끊겨도 단원 ${nos.length}개가 모두 열린다`); assert.deepEqual(errors, []);
   const m = await ctx.newCDPSession(p); const r = await m.send('Page.getInstallabilityErrors').catch(() => ({ installabilityErrors: [] }));
   assert.deepEqual(r.installabilityErrors.filter((e) => e.errorId !== 'in-incognito'), []); console.log('✓ 앱으로 설치할 수 있다');
 } finally { await b.close(); srv?.kill(); }

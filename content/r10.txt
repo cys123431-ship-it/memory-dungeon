@@ -1,0 +1,372 @@
+# 10 | 약속의 전당 | 계약 마법사
+copy: 약속의 전당에서는 타입마다 무엇을 할 수 있는지 트레이트로 약속한다. 약속을 만들고 지키고 함수의 조건으로 쓰는 법을 익혀 계약 마법사의 계약을 깬다.
+titles: 약속 견습생, 서명하는 집게, 구현 기술자, 변환 장인, 조건 감시자, 계약 파괴자
+card: trait | 트레이트와 impl | trait Hit { fn dmg(&self) -> i32; }\nimpl Hit for Bow { ... } | 트레이트는 타입이 할 수 있는 일을 적은 약속이다. impl 트레이트 for 타입 안에 그 타입이 쓸 본문을 적는다.
+card: default | 기본 메서드 | fn hit(&self) -> i32 { 10 } | 트레이트 안에 본문까지 적은 메서드다. 구현하는 타입이 같은 메서드를 직접 적으면 그 본문을 대신 쓴다.
+card: sign | 시그니처 | fn bite(&self, hp: i32) -> i32; | 메서드의 이름, 매개변수의 타입, 반환 타입을 묶은 것이다. 구현의 시그니처는 트레이트에 적힌 것과 같아야 한다.
+card: derive | derive | #[derive(Debug, Clone)]\nstruct Slime { hp: i32 } | Debug나 Clone 같은 트레이트의 구현을 컴파일러가 대신 만들게 한다. 타입 바로 위에 적는다.
+card: display | Display 구현 | impl fmt::Display for Potion\nwrite!(f, "+{} hp", self.hp) | {}로 출력할 모양을 직접 정한다. fmt 메서드 안에서 write!로 f에 글자를 적는다.
+card: tostr | to_string 얻기 | let s = g.to_string(); | Display를 구현한 타입은 to_string을 저절로 얻는다. {}로 출력할 때와 같은 글자가 담긴 String이 나온다.
+card: from | From 구현 | impl From<i32> for Purse\nlet p = Purse::from(6); | From은 한 타입의 값으로 다른 타입의 값을 만드는 방법을 정한다. impl From<원래 타입> for 만들 타입 안에 from을 적는다.
+card: bound | 트레이트로 제한하기 | fn fire<T: Magic + Debug>(who: &T)\ntrait Deal: std::fmt::Debug | 적어 둔 트레이트를 모두 구현한 타입만 받는다. 트레이트 이름 뒤에 적으면 구현할 수 있는 타입을 제한한다.
+card: asref | AsRef<str> | fn size<T: AsRef<str>>(s: T)\ns.as_ref().len() | 글자를 &str로 빌려 줄 수 있다는 약속이다. 함수 하나로 &str과 String을 모두 받을 때 쓴다.
+
+== twoimpl | out | trait | slime
+say: 트레이트(trait)는 타입이 할 수 있는 일을 메서드로 적은 약속이다. trait 안에 fn heal(&self) -> i32; 처럼 본문 없이 적으면, 약속한 타입마다 본문을 채워야 한다.
+impl 트레이트 for 타입 { } 안에 본문을 적는다. 이것을 트레이트를 구현한다고 한다.
+예: 물약 Cup과 약초 Herb가 Heal을 구현한다. heal의 본문을 Cup은 self.0 + 1로, Herb는 self.0 - 1로 적으면 Cup(3).heal()은 4이고 Herb(3).heal()은 2다.
+C에서는 함수 이름이 겹칠 수 없어 cup_heal, herb_heal처럼 나누어 짓는다. 러스트는 점 앞에 있는 값의 타입을 보고 본문을 고르므로 이름이 같아도 된다.
+ask: 도끼와 활에 똑같이 6을 넣고 dmg를 부른다. 출력은 무엇일까?
+code:
+trait Hit {
+    fn dmg(&self) -> i32;
+}
+struct Axe(i32);
+struct Bow(i32);
+impl Hit for Axe {
+    fn dmg(&self) -> i32 { self.0 * 2 }
+}
+impl Hit for Bow {
+    fn dmg(&self) -> i32 { self.0 + 5 }
+}
+fn main() {
+    let a = Axe(6);
+    let b = Bow(6);
+    println!("{}", a.dmg());
+    println!("{}", b.dmg());
+}
+wrong:
+12\n12
+11\n11
+6\n6
+explain: a는 Axe라서 6 * 2 = 12가 나오고, b는 Bow라서 6 + 5 = 11이 나온다. 12와 12는 먼저 적은 구현을 모든 타입이 함께 쓴다고 본 것이고, 11과 11은 나중에 적은 구현이 앞의 것을 덮는다고 본 것이다. 6과 6은 dmg의 본문이 돌지 않고 넣은 값이 그대로 나온다고 본 것이다.
+
+== implfill | fill | trait | bat
+say: 7장에서 쓴 impl 타입 { }는 그 타입만의 메서드를 만든다. 트레이트의 약속을 지킬 때에는 impl 뒤에 트레이트 이름, for 뒤에 타입 이름을 적는다.
+예: 상자 Chest가 트레이트 Open을 구현할 때에는 impl 뒤에 Open, for 뒤에 Chest를 적고, 중괄호 안에 open의 본문을 적는다.
+본문 없는 메서드를 하나라도 빠뜨리면 컴파일되지 않는다. 약속한 메서드가 비어 있으면 그것을 부르는 곳에서 실행할 코드가 없기 때문이다.
+struct는 타입이 담을 값을 정하고, trait는 타입이 할 일을 정한다.
+ask: 방패 Shield가 Guard를 구현하게 해서 방어력 8의 3배인 24를 출력하도록 빈칸을 채워라.
+code:
+@1@ Guard {
+    fn block(&self) -> i32;
+}
+struct Shield {
+    def: i32,
+}
+@2@ Guard for @3@ {
+    fn block(&self) -> i32 {
+        self.def * 3
+    }
+}
+fn main() {
+    let s = Shield { def: 8 };
+    println!("{}", s.block());
+}
+tokens: trait | struct | impl | Shield | Guard
+answer: trait | impl | Shield
+hint:
+첫 빈칸에는 본문 없는 메서드를 약속으로 적을 때 쓰는 낱말이 들어간다.
+for 뒤에는 def를 가진 타입이 온다.
+explain: trait로 Guard라는 약속을 만들고, impl Guard for Shield로 Shield가 그 약속을 지킨다. block의 본문은 self.def * 3이므로 8 * 3 = 24가 나온다. struct로는 값을 담는 타입을 만들 뿐이라서 본문 없는 메서드를 적을 수 없다. for 뒤에는 트레이트인 Guard가 아니라 def를 가진 Shield가 와야 한다.
+
+== defaultout | out | default | goblin
+say: 트레이트 안의 메서드에 본문까지 적어 두면 기본 메서드가 된다. 구현하는 타입이 그 메서드를 적지 않으면 기본 본문을 쓰고, 직접 적으면 적은 본문이 기본 본문을 대신한다.
+예: 트레이트 Move에 걷는 칸 수 walk는 본문 1로, 뛰는 칸 수 jump는 본문 2로 적어 두었다고 하자. 개구리 Frog의 구현에 jump의 본문을 6으로 적으면 jump()는 6이고, 적지 않은 walk()는 1이다.
+모든 타입이 같게 할 일이면 기본 본문을 적고, 타입마다 다를 일이면 본문을 비워 둔다. 그러면 같은 코드를 타입마다 되풀이해 적지 않아도 된다.
+직접 적을 메서드가 없으면 impl Move for Frog {} 로 끝낸다.
+ask: 고블린이 Fight를 구현하면서 kick만 직접 적었다. 출력은 무엇일까?
+code:
+trait Fight {
+    fn hit(&self) -> i32 {
+        10
+    }
+    fn kick(&self) -> i32 {
+        3
+    }
+}
+struct Goblin;
+impl Fight for Goblin {
+    fn kick(&self) -> i32 {
+        7
+    }
+}
+fn main() {
+    let g = Goblin;
+    println!("{} {}", g.hit(), g.kick());
+}
+wrong:
+10 3
+10 10
+0 7
+explain: Goblin은 hit을 적지 않았으므로 기본 본문의 10을 쓰고, kick은 직접 적은 7을 쓴다. 10 3은 트레이트의 본문이 언제나 먼저라고 본 것이다. 10 10은 기본 본문의 3에 직접 적은 7이 더해진다고 본 것이고, 0 7은 적지 않은 메서드가 0을 돌려준다고 본 것이다.
+
+== signfix | fix | sign | mimic
+say: 메서드의 이름, 매개변수의 타입, 반환 타입을 묶어 시그니처라고 한다. 트레이트를 구현할 때 본문은 마음대로 적을 수 있지만 시그니처는 트레이트에 적힌 것과 같아야 한다. 트레이트만 보고 메서드를 부른 코드가 어느 타입에서나 똑같이 컴파일되어야 하기 때문이다.
+예: 트레이트에 fn len(&self) -> usize; 가 있으면 구현에서 fn len(&self) -> f32 로 바꿀 수 없다.
+오류에서 incompatible type for trait는 트레이트와 맞지 않는 타입이라는 뜻이다.
+ask: 체력 50인 상대를 미믹이 공격력 12로 문 뒤 남은 체력 38을 출력하려 한다. 고쳐야 할 줄을 골라라.
+code:
+trait Bite {
+    fn bite(&self, hp: i32) -> i32;
+}
+struct Mimic {
+    atk: i32,
+}
+impl Bite for Mimic {
+    fn bite(&self, hp: i32) -> u8 {
+        hp - self.atk
+    }
+}
+fn main() {
+    let m = Mimic { atk: 12 };
+    println!("{}", m.bite(50));
+}
+line: 8
+fixed: fn bite(&self, hp: i32) -> i32 {
+clue: bite의 본문은 i32를 계산해 돌려주려 하는데, 구현에 적힌 반환 타입이 트레이트의 약속과 다르다. 트레이트와 구현의 시그니처를 견주어라.
+explain: 트레이트는 bite가 i32를 돌려준다고 약속했는데 구현에는 u8이 적혀 있었다. 반환 타입을 i32로 맞추면 50 - 12 = 38이 나온다. 트레이트 쪽을 u8로 바꾸면 i32끼리 뺀 결과를 u8로 돌려주려는 것이 되어 여전히 컴파일되지 않는다.
+
+== deriveout | out | derive | slime
+say: 구조체를 새로 만들면 {:?}로 출력할 수 없고 clone을 부를 수 없다. 두 일은 Debug와 Clone이라는 트레이트가 약속하는데, 새 타입은 아직 아무것도 구현하지 않았기 때문이다.
+타입 바로 위에 #[derive(Debug, Clone)]을 적으면 컴파일러가 두 트레이트의 구현을 대신 만든다.
+Debug가 만드는 출력은 타입 이름과 필드를 모두 보여 준다. 예: struct Key { id: i32 } 위에 derive를 적고 id에 2를 넣어 {:?}로 출력하면 Key { id: 2 }가 나온다.
+Clone이 만드는 clone은 필드까지 복제한 새 값을 돌려준다.
+ask: 슬라임 a를 복제해 b를 만들고 b의 체력만 줄인다. 출력은 무엇일까?
+code:
+#[derive(Debug, Clone)]
+struct Slime {
+    hp: i32,
+}
+fn main() {
+    let a = Slime { hp: 9 };
+    let mut b = a.clone();
+    b.hp -= 4;
+    println!("{:?}", a);
+    println!("{:?}", b);
+}
+wrong:
+Slime { hp: 5 }\nSlime { hp: 5 }
+Slime { hp: 9 }\nSlime { hp: 9 }
+9\n5
+explain: b는 a를 복제한 다른 값이므로 b.hp에서 4를 빼면 b만 5가 되고 a는 9로 남는다. 두 줄의 hp가 모두 5인 보기는 a와 b가 같은 값을 가리킨다고 본 것이다. 모두 9인 보기는 복제한 값은 바꿀 수 없다고 본 것이다. 9와 5만 나오는 보기는 {:?}가 필드의 값만 출력한다고 본 것이다.
+
+== displayfill | fill | display | spider
+say: println!의 {}는 Display 트레이트를 구현한 타입만 출력한다. 사람에게 보여 줄 모양은 타입마다 달라서 컴파일러가 정할 수 없다. 그래서 Display는 derive로 만들지 않고 직접 구현한다.
+use std::fmt; 를 적으면 std::fmt::Display를 fmt::Display로 줄여 쓸 수 있다. 구현할 메서드는 fmt이고, 매개변수 f는 글자를 받아 두는 곳이다. write!(f, ...)는 println!처럼 글자를 만들어 화면 대신 f에 적는다. 잘 적었는지를 fmt::Result로 돌려주므로 끝에 ;를 붙이지 않는다.
+예: 열쇠 Key의 fmt 본문이 write!(f, "key no.{}", self.id)이면 id가 2인 열쇠를 {}로 출력할 때 key no.2가 나온다.
+ask: 물약을 {}로 출력했을 때 +25 hp가 나오도록 빈칸을 채워라.
+code:
+use std::fmt;
+struct Potion {
+    hp: i32,
+}
+impl fmt::@1@ for Potion {
+    fn fmt(&self, f: &mut fmt::Formatter)
+    -> fmt::Result {
+        @2@!(f, "+{} hp", self.hp)
+    }
+}
+fn main() {
+    let p = Potion { hp: 25 };
+    println!("{}", p);
+}
+tokens: Display | Debug | write | println
+answer: Display | write
+hint:
+main은 {:?}가 아니라 {}로 출력한다.
+만든 글자를 화면이 아니라 f에 적어야 한다.
+explain: {}로 출력하려면 Display가 필요하고, fmt는 write!로 f에 글자를 적는다. self.hp가 25이므로 +25 hp가 나온다. Debug는 {:?}에 쓰이는 트레이트라서 {}로 출력하는 줄에서 막힌다. println!은 화면에 바로 출력하므로 첫 자리에 f를 받지 않는다.
+
+== tostring | out | tostr | ghost
+say: Display를 구현하면 to_string 메서드를 저절로 얻는다. {}로 출력할 글자를 만드는 방법이 이미 있으므로, 러스트가 같은 방법으로 String을 만들 수 있기 때문이다. to_string은 값을 빌려 읽기만 해서 원래 변수를 계속 쓸 수 있다.
+예: 열쇠 Key의 fmt 본문이 write!(f, "no.{}", self.id)이고 열쇠 k의 id가 42라고 하자. k.to_string()은 no.42라는 String이다. 영어 글자, 숫자, 마침표 같은 기호는 하나가 1바이트라서 모두 5바이트이고, len()은 5다.
+이렇게 만든 String은 String을 받는 함수에 넘길 수 있다.
+ask: 유령 g를 String으로 바꾸어 길이를 출력하고, g를 다시 출력한다. 출력은 무엇일까?
+code:
+use std::fmt;
+struct Ghost {
+    lv: i32,
+}
+impl fmt::Display for Ghost {
+    fn fmt(&self, f: &mut fmt::Formatter)
+    -> fmt::Result {
+        write!(f, "ghost-{}", self.lv)
+    }
+}
+fn main() {
+    let g = Ghost { lv: 5 };
+    let s = g.to_string();
+    println!("{}", s.len());
+    println!("{}", g);
+}
+wrong:
+8\nghost-5
+1\nghost-5
+7\n5
+explain: to_string은 fmt가 만드는 글자 ghost-5를 String으로 돌려주므로 길이는 7이다. g는 빌려 읽기만 했으므로 다시 출력할 수 있다. 길이가 8인 보기는 {}를 글자 두 개로 센 것이고, 1인 보기는 to_string이 lv의 5만 글자로 바꾼다고 본 것이다. 둘째 줄이 5인 보기는 {}가 fmt를 거치지 않고 필드의 값만 출력한다고 본 것이다.
+
+== fromorder | order | from | skull
+say: From은 한 타입의 값으로 다른 타입의 값을 만드는 방법을 정하는 트레이트다. 지금까지 쓴 String::from("gem")은 &str로 String을 만든다. Vec::from([8, 9])는 배열로 벡터를 만든다.
+내 타입에 쓰려면 impl From<원래 타입> for 만들 타입 { } 안에 from을 적는다. from은 원래 값을 받아 Self를 돌려준다. 부를 때는 아직 만들어진 값이 없으므로 &self를 받지 않는다.
+예: 칸 수로 선반 Shelf를 만든다면 impl From<usize> for Shelf 안에 fn from(k: usize) -> Self { Shelf { len: k } } 를 적고 Shelf::from(4)로 부른다.
+바꾸는 방법은 타입마다 달라서 컴파일러가 짐작하지 않고 직접 적게 한다.
+ask: 한 자루에 금화가 10개씩 들어 있다. 자루 6개를 지갑 Purse로 바꾸어 금화 수 60을 출력하도록 줄을 차례로 놓아라.
+code:
+struct Purse {
+    gold: i32,
+}
+impl From<i32> for Purse {
+    @@
+    }
+}
+fn main() {
+    let p = Purse::from(6);
+    println!("{}", p.gold);
+}
+blocks:
+fn from(n: i32) -> Self {
+let sum = n * 10;
+Purse { gold: sum }
+decoy: fn from(&self) -> i32 {
+hint:
+from은 자루 수를 받아 Purse를 돌려준다.
+Purse에 넣을 금화 수를 먼저 계산한다.
+explain: from은 자루 수 6을 n으로 받아 sum에 60을 담고, 마지막 식으로 Purse를 돌려준다. fn from(&self) -> i32는 이미 있는 Purse를 빌려 정수를 돌려주는 모양이라서 From의 약속과 다르다. sum을 계산하기 전에 Purse를 만들면 sum이 아직 없는 이름이라서 컴파일되지 않는다.
+
+== boundpick | pick | bound | bat
+say: 함수의 <T: 트레이트>에는 직접 만든 트레이트를 적을 수 있다. 그러면 그 트레이트를 구현한 타입만 함수에 넘길 수 있다. 제한이 둘이면 +로 잇고, 이때는 둘 다 구현한 타입만 받는다.
+메서드가 하나도 없는 트레이트를 만들어 표시로 쓸 수 있다.
+예: trait Swim {} 를 만들고 impl Swim for Frog {} 를 적으면 <T: Swim>인 함수에 Frog를 넘길 수 있다. Swim을 구현하지 않은 Cat을 넘기면 컴파일되지 않는다. 넘기면 안 되는 타입을 실행하기 전에 막기 위해서다.
+derive로는 Debug, Clone처럼 만드는 방법이 정해진 트레이트만 얻을 수 있다.
+ask: 이 코드는 컴파일되지 않는다. 마법사 Mage와 사냥꾼 Hunter를 모두 fire에 넘기려면 어떻게 고쳐야 할까?
+code:
+use std::fmt::Debug;
+trait Magic {}
+#[derive(Debug)]
+struct Mage;
+#[derive(Debug)]
+struct Hunter;
+impl Magic for Mage {}
+fn fire<T: Magic + Debug>(who: &T) {
+    println!("{:?} casts fire", who);
+}
+fn main() {
+    fire(&Mage);
+    fire(&Hunter);
+}
+goal: none
+right: impl Magic for Hunter {}를 더 적는다
+wrong:
+Hunter 위에 #[derive(Magic)]을 더 적는다
+struct Hunter를 struct Hunter: Magic으로 바꾼다
+Magic 안에 fn fire(&self);를 더 적는다
+explain: fire는 Magic과 Debug를 모두 구현한 타입만 받는다. Hunter에는 Debug만 있으므로 impl Magic for Hunter {}를 더 적어야 한다. Magic은 직접 만든 트레이트라서 derive로 얻을 수 없고, struct 이름 뒤에 트레이트를 적는 문법은 없다. Magic 안에 메서드를 넣으면 Mage가 채워야 할 메서드만 늘어나고, Hunter는 여전히 Magic을 구현하지 않은 타입이다.
+
+== asreffill | fill | asref | goblin
+say: 매개변수를 String으로 정하면 &str을 넘길 수 없고, &str로 정하면 String을 그대로 넘길 수 없다. 둘 다 받으려면 AsRef<str> 트레이트로 제한한다. AsRef<str>는 글자를 &str로 빌려 줄 수 있다는 약속이고, &str과 String이 모두 구현했다.
+제네릭 함수 안에서는 T가 어느 타입인지 모르므로 len을 바로 부를 수 없다. as_ref()를 불러 &str을 얻은 다음에 쓴다.
+예: 낱말을 받는 함수 yell의 타입 T를 AsRef<str>로 제한하면 yell("hi")와 yell(String::from("hey"))가 모두 컴파일되고, 본문에서는 두 값 모두 as_ref()로 &str을 얻는다. 숫자는 AsRef<str>를 구현하지 않아 넘길 수 없다.
+T: 뒤에는 타입이 아니라 트레이트를 적는다.
+ask: &str인 bat과 String인 goblin의 바이트 수 3과 6이 차례로 나오도록 빈칸을 채워라.
+code:
+fn size<T: @1@>(s: T) -> usize {
+    @2@.len()
+}
+fn main() {
+    let name = String::from("goblin");
+    println!("{}", size("bat"));
+    println!("{}", size(name));
+}
+tokens: AsRef<str> | String | s.as_ref() | s
+answer: AsRef<str> | s.as_ref()
+hint:
+T: 뒤에는 &str과 String이 모두 지키는 약속이 들어간다.
+T에서 바로 len을 부를 수 없으므로 글자를 &str로 빌린 다음에 길이를 읽는다.
+explain: AsRef<str>로 제한하면 &str과 String을 모두 넘길 수 있다. s.as_ref()는 어느 쪽이 들어와도 &str을 돌려주므로 len으로 3과 6을 얻는다. String은 트레이트가 아니라 타입이라서 T: 뒤에 적을 수 없다. s.len()을 쓰면 AsRef<str>의 약속에 len이 없어서 컴파일되지 않는다.
+
+== bosssuper | out | bound | boss!
+say: 계약 마법사: "내 계약은 자기 모습을 밝힐 수 있는 자만 맺는다."
+기본 메서드는 어느 타입이 쓸지 모르므로 self로 할 수 있는 일이 적다. 트레이트 이름 뒤에 : 과 다른 트레이트를 적으면, 그 트레이트를 갖춘 타입만 구현할 수 있다. 그래서 Debug를 요구한 트레이트의 기본 메서드는 self를 {:?}로 출력할 수 있다. std::fmt::Debug는 use 없이 적은 Debug의 전체 이름이다.
+기본 메서드 안에서 본문 없는 메서드를 부르면 그 타입이 채운 본문이 돈다.
+예: Debug를 갖춘 struct Cup(i32)의 값 Cup(5)를 {:?}로 출력하면 이름과 괄호까지 나온다. Cup이 채운 size의 본문이 self.0 + 1이면 기본 메서드 안의 self.size()는 6이다.
+ask: 계약 p가 기본 메서드 show를 부른다. 출력은 무엇일까?
+code:
+trait Deal: std::fmt::Debug {
+    fn cost(&self) -> i32;
+    fn show(&self) {
+        println!("{}", self.cost());
+        println!("{:?}", self);
+    }
+}
+#[derive(Debug)]
+struct Pact(i32);
+impl Deal for Pact {
+    fn cost(&self) -> i32 {
+        self.0 * 3
+    }
+}
+fn main() {
+    let p = Pact(4);
+    p.show();
+}
+wrong:
+0\nPact(4)
+12\nPact(12)
+12\n4
+explain: show 안의 self.cost()는 Pact가 채운 본문을 불러 4 * 3 = 12를 돌려준다. 그다음 {:?}는 이름과 괄호를 붙여 Pact(4)를 출력한다. 첫 줄이 0인 보기는 트레이트에 본문이 없는 cost가 0을 돌려준다고 본 것이다. 둘째 줄이 Pact(12)인 보기는 cost가 p 안의 4를 바꾼다고 본 것인데, cost는 계산한 값을 돌려주기만 한다. 둘째 줄이 4인 보기는 {:?}가 안의 값만 출력한다고 본 것이다.
+
+== bossinto | order | from | boss!
+say: 계약 마법사: "부하의 체력 명단을 계약서로 바꾸어라. 바꾸고 나면 그 명단에는 손대지 못한다."
+From을 구현하면 into 메서드를 저절로 얻는다. into는 원래 값에 점을 찍어 부른다.
+예: 선반 Shelf에 From<usize>를 구현했고 k가 usize 타입의 4라고 하자. let s: Shelf = k.into(); 는 let s = Shelf::from(k); 와 같은 일을 한다.
+한 타입을 여러 타입으로 바꿀 수 있으므로, into만 적으면 컴파일러는 무엇으로 바꿀지 모른다. 그래서 받는 변수에 타입을 적는다.
+into는 값을 넘겨받는다. 벡터처럼 Copy 타입이 아닌 값은 주인이 옮겨 가서 앞 변수를 더 쓸 수 없다.
+ask: 체력 명단 list에 60을 더 넣은 다음 Crew로 바꾸어 [30, 45, 60]을 출력하도록 줄을 차례로 놓아라.
+code:
+struct Crew {
+    hp: Vec<i32>,
+}
+impl From<Vec<i32>> for Crew {
+    fn from(v: Vec<i32>) -> Self {
+        Crew { hp: v }
+    }
+}
+fn main() {
+    let mut list = vec![30, 45];
+    @@
+}
+blocks:
+list.push(60);
+let c: Crew = list.into();
+println!("{:?}", c.hp);
+decoy: let c = list.into();
+hint:
+명단을 Crew로 바꾼 뒤에는 list에 값을 넣을 수 없다.
+into가 무엇으로 바꿀지 컴파일러가 알 수 있는 줄을 골라라.
+explain: 60을 먼저 넣은 다음 into를 부르면 벡터의 주인이 c의 hp로 옮겨 가고, c.hp를 출력하면 [30, 45, 60]이 나온다. into를 먼저 부르면 list는 더 이상 주인이 아니어서 push를 할 수 없다. let c = list.into(); 에는 받을 타입이 없어서 컴파일러가 무엇으로 바꿀지 정하지 못한다.
+
+== bossasref | fix | asref | boss!
+say: 계약 마법사: "글자를 가진 자는 누구든 받아 주마. 다만 계약에 적지 않은 일은 시킬 수 없다."
+제네릭 함수의 본문에서는 T의 제한으로 적은 트레이트의 일만 할 수 있다. 제한을 지키는 어떤 타입이 들어와도 본문이 돌아야 하기 때문이다.
+AsRef<str>는 글자를 &str로 빌려 줄 수 있다는 약속일 뿐이고, T를 {}로 출력할 수 있다는 약속은 Display다.
+예: 본문에서 값을 복제하고 {:?}로 출력한다면 where 아래에 T: Clone + Debug, 를 적는다.
+오류에서 doesn't implement는 그 트레이트를 구현하지 않았다는 뜻이다.
+ask: orc 3과 ghost 5가 차례로 나오게 하려 한다. call의 첫 줄과 본문, main은 그대로 둔다. 고쳐야 할 줄을 골라라.
+code:
+use std::fmt::Display;
+fn call<T>(s: T)
+where
+    T: AsRef<str>,
+{
+    let n = s.as_ref().len();
+    println!("{} {}", s, n);
+}
+fn main() {
+    call("orc");
+    call(String::from("ghost"));
+}
+line: 4
+fixed: T: AsRef<str> + Display,
+clue: 본문은 s를 {}로 출력하는데, T가 {}로 출력할 수 있는 타입이라는 약속이 없어서 컴파일이 막혔다. T의 약속을 적는 곳을 찾아라.
+explain: AsRef<str>만 있으면 as_ref는 부를 수 있지만 s를 {}로 출력할 수 없다. Display를 +로 더하면 call은 두 약속을 모두 지키는 타입만 받는다. &str과 String은 두 트레이트를 모두 구현했으므로 orc 3과 ghost 5가 나온다.

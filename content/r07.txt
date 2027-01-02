@@ -1,0 +1,393 @@
+# 7 | 기술 연마장 | 쌍검 사범
+copy: 기술 연마장에서는 구조체와 열거형이 쓸 기술을 메서드로 만들어 붙인다. 값을 만들고, 바꾸고, 필드로 나누는 법을 익혀 두 칼을 함께 쓰는 쌍검 사범과 겨룬다.
+titles: 기술 견습생, 메서드 수련생, 구조체 대장장이, 분해 기술자, 점 연산 검객, 쌍검 계승자
+card: method | 메서드와 &self | fn power(&self) -> i32 {\n    self.atk * 2\n} | impl 안에 적고 값 뒤에 점을 찍어 부르는 함수다. &self는 점 앞의 값을 읽는 참조로 빌린다.
+card: newfn | 연관 함수 ::new | let s = Slime::new(25); | self를 받지 않는 함수는 타입 이름 뒤에 ::를 붙여 부른다. Self는 impl 뒤에 적은 타입을 대신 가리키는 이름이다.
+card: mutself | 값을 바꾸는 &mut self | fn hit(&mut self, n: i32) {\n    self.hp -= n;\n} | 점 앞의 값을 가변 참조로 빌려 필드를 바꾼다. 부르는 변수는 let mut로 만들어야 한다.
+card: enumimpl | 열거형의 메서드 | match self {\n    Mood::Calm => 2,\n    Mood::Angry => 9,\n} | 열거형에 impl로 메서드를 붙인다. match self로 갈래마다 다른 값을 돌려준다.
+card: debug | 출력 기능 Debug | #[derive(Debug)]\nstruct Cup { ml: i32 } | 직접 만든 타입을 {:?}로 출력하는 기능을 붙인다. 필드가 직접 만든 타입이면 그 타입에 Debug가 있어야 한다.
+card: destruct | 구조 분해 | let Hero { hp, atk: a } = h; | 구조체의 필드를 여러 변수로 한꺼번에 꺼낸다. 적은 순서가 아니라 필드 이름으로 짝을 맞춘다.
+card: dot | 점 연산자 | let r = &item;\nr.level == 8 | 점은 참조를 따라가 실제 값을 찾으므로 *가 필요 없다. 점 없이 참조와 숫자를 견줄 때는 *를 붙인다.
+card: ownself | 주인을 받는 self | fn melt(self) -> String | & 없이 self로 받으면 값의 주인이 메서드로 옮겨 간다. 메서드를 부른 변수는 다시 쓸 수 없다.
+
+== firstmethod | out | method | slime
+say: 구조체를 다루는 함수는 impl 뒤에 구조체 이름을 적고 { } 안에 모아 둔다. 그 가운데 첫 매개변수가 self인 함수를 메서드라 하고, 값 뒤에 점을 찍어 부른다.
+&self는 점 앞의 값을 읽는 참조로 빌린다는 뜻이다. 빌리기만 하므로 메서드를 부른 뒤에도 그 값을 계속 쓸 수 있다. 메서드 안에서 self.ml을 적으면 점 앞에 있던 값의 필드 ml을 읽는다.
+예: 물약 Potion에 fn rest(&self) -> i32 { self.ml - 1 } 이 있고 cup의 ml이 5이면, cup.rest()는 4다.
+C에서는 rest(&cup)처럼 주소를 넘긴다. 러스트에서는 cup.rest()로 적으면 컴파일러가 &를 붙여 준다.
+ask: 공격력이 6인 a와 9인 b가 power를 부른다. 출력은 무엇일까?
+code:
+struct Hero {
+    atk: i32,
+}
+impl Hero {
+    fn power(&self) -> i32 {
+        self.atk * 2
+    }
+}
+fn main() {
+    let a = Hero { atk: 6 };
+    let b = Hero { atk: 9 };
+    println!("{}", b.power());
+    println!("{}", a.power());
+    println!("{}", a.atk);
+}
+wrong:
+12\n18\n6
+18\n12\n12
+18\n18\n6
+explain: b.power()의 self는 b이므로 9 * 2 = 18이고, a.power()의 self는 a이므로 6 * 2 = 12다. power는 계산한 값을 돌려줄 뿐이라서 a.atk는 6으로 남는다. 12, 18, 6은 먼저 만든 a부터 계산된다고 본 것이다. 18, 12, 12는 power가 atk를 바꾼다고 본 것이다. 18, 18, 6은 처음 부른 b가 계속 self로 쓰인다고 본 것이다.
+
+== newfill | fill | newfn | bat
+say: impl 안의 함수 가운데 self를 받지 않는 것을 연관 함수라 한다. 점 앞에 둘 값이 아직 없을 때 부를 수 있도록 타입 이름 뒤에 ::를 붙여 부른다. String::from이 연관 함수다.
+새 값을 만드는 연관 함수에는 보통 new라는 이름을 붙인다. 값을 만드는 코드를 new 한 곳에 모으면 필드를 잘못 채우는 일이 준다.
+대문자로 시작하는 Self는 impl 뒤에 적은 타입을 대신 가리키는 이름이다. 소문자 self는 메서드를 부른 값이라서 연관 함수 안에서는 쓸 수 없다.
+예: impl Door 안에서 Self는 Door와 같은 타입이다. Door에 fn new(w: i32)가 있으면 Door::new(3)으로 문을 만든다.
+ask: 체력이 25인 슬라임을 만들어 25를 출력하도록 빈칸을 채워라.
+code:
+struct Slime {
+    hp: i32,
+}
+impl Slime {
+    fn new(n: i32) -> @1@ {
+        Slime { hp: @2@ }
+    }
+}
+fn main() {
+    let s = Slime@3@new(25);
+    println!("{}", s.hp);
+}
+tokens: Self | self | n | :: | .
+answer: Self | n | ::
+hint:
+첫 빈칸에는 Slime을 대신 가리키는 타입 이름이 들어간다.
+s를 만드는 줄에서는 점 앞에 둘 슬라임이 아직 없다.
+explain: new는 Slime을 만들어 돌려주므로 반환 타입은 Self다. 넘겨받은 25는 n에 들어 있어서 hp: n으로 필드를 채운다. new는 self를 받지 않는 연관 함수이므로 Slime::new(25)로 부른다. 소문자 self는 타입 이름이 아니라서 반환 타입 자리에 쓸 수 없다.
+
+== mutorder | order | mutself | goblin
+say: 메서드가 점 앞의 값을 바꾸려면 첫 매개변수를 &mut self로 적는다. 점 앞의 값을 가변 참조로 빌린다는 뜻이다. 메서드 안에서 필드에 대입하면 주인 변수의 필드가 바뀐다. 주인 변수는 let mut로 만들어야 한다.
+둘째 매개변수부터는 부를 때 괄호 안에 값을 넣는다.
+예: 금고 Safe에 fn put(&mut self, n: i32) { self.gold += n; } 가 있고 금고 s의 금화가 3개라고 하자. s.put(4); 를 부른 뒤 s.gold는 7이다.
+부르는 줄의 &mut는 컴파일러가 붙여 준다. 대신 메서드의 첫 줄에 &mut self를 적게 해서, 값을 바꾸는 메서드인지 그 줄만 보고 알 수 있다.
+ask: 체력 30인 영웅이 10만큼 맞고 나서 남은 체력이 두 배가 된다. 40이 출력되도록 줄을 차례로 놓아라.
+code:
+struct Hero {
+    hp: i32,
+}
+impl Hero {
+    fn hit(&mut self, n: i32) {
+        self.hp -= n;
+    }
+    fn twice(&mut self) {
+        self.hp *= 2;
+    }
+}
+fn main() {
+    @@
+}
+blocks:
+let mut h = Hero { hp: 30 };
+h.hit(10);
+h.twice();
+println!("{}", h.hp);
+decoy: let h = Hero { hp: 30 };
+hint:
+hit과 twice는 모두 h의 체력을 바꾼다.
+10을 뺀 다음의 체력에 2를 곱해야 한다.
+explain: hit이 체력을 30에서 20으로 줄이고, twice가 20을 두 배로 만들어 40이 된다. twice를 먼저 부르면 60에서 10을 빼서 50이 나온다. mut 없이 let h로 만들면 가변 참조로 빌릴 수 없어서 hit을 부르는 줄이 컴파일되지 않는다.
+
+== selfpick | pick | method | mimic
+say: 함수의 첫 줄을 보면 어떻게 부를 수 있는지 알 수 있다.
+self가 없으면 연관 함수이므로 타입 이름과 ::로 부른다. &self가 있으면 값을 읽는 참조로 빌리고, 메서드가 끝나면 빌린 상태가 끝난다. &mut self가 있으면 가변 참조로 빌리므로 let mut로 만든 변수에서만 부를 수 있다. 바꾸지 않기로 한 값이 메서드를 거쳐 바뀌는 일을 컴파일러가 막는 것이다.
+예: 등불 Lamp에 fn look(&self)와 fn burn(&mut self)가 있다고 하자. 등불을 let mut p에 담았다면 p.look()과 p.burn()을 모두 부를 수 있다.
+ask: main에 줄을 더해 보석 g를 다시 쓰려고 한다. 옳은 설명은 무엇일까?
+code:
+struct Gem {
+    size: i32,
+}
+impl Gem {
+    fn make(n: i32) -> Self {
+        Self { size: n }
+    }
+    fn show(&self) {
+        println!("{}", self.size);
+    }
+    fn grow(&mut self) {
+        self.size += 1;
+    }
+}
+fn main() {
+    let g = Gem::make(3);
+    g.show();
+}
+right: g.show()는 부를 수 있고 g.grow()는 부를 수 없다
+wrong:
+g.show()와 g.grow()를 모두 부를 수 있다
+g.make(5)를 불러 크기가 5인 보석을 만들 수 있다
+g.show()를 이미 불렀으므로 다시 부를 수 없다
+explain: g는 mut 없이 만들었으므로 &mut self를 받는 grow를 부를 수 없다. show는 g를 잠깐 빌려 읽기만 하므로 여러 번 부를 수 있다. make는 self를 받지 않는 연관 함수라서 g.make(5)가 아니라 Gem::make(5)로 불러야 한다.
+
+== mutfix | fix | mutself | skull
+say: &self를 받는 메서드는 필드를 읽을 수만 있다. 변수를 let mut로 만들었더라도 메서드가 받은 것은 읽는 참조이기 때문이다. 값을 바꾸려면 변수에 mut가 있고, 메서드가 가변 참조를 받아야 한다. 이렇게 나누어 두면 읽기만 하는 줄 알고 부른 메서드가 값을 바꾸는 일이 생기지 않는다.
+예: 문을 let mut d에 담았어도 fn open(&self) 안에 self.wide = 3; 을 적으면 컴파일되지 않는다.
+오류에서 cannot assign은 값을 넣을 수 없다는 뜻이고, behind a & reference는 읽는 참조를 거쳐 다루는 값이라는 뜻이다.
+ask: 금화 20개가 든 가방에 15개를 더해 gold 35를 출력하려 한다. 고쳐야 할 줄을 골라라.
+code:
+struct Bag {
+    gold: i32,
+}
+impl Bag {
+    fn show(&self) {
+        println!("gold {}", self.gold);
+    }
+    fn add(&self, n: i32) {
+        self.gold += n;
+    }
+}
+fn main() {
+    let mut bag = Bag { gold: 20 };
+    bag.add(15);
+    bag.show();
+}
+line: 8
+fixed: fn add(&mut self, n: i32) {
+clue: 금화를 더하는 메서드가 가방을 읽는 참조로 빌려서 컴파일이 막혔다. 그 메서드가 가방을 어떻게 빌리는지 적은 곳을 찾아라.
+explain: add는 gold를 바꾸는데 &self로 빌려서 막혔다. &mut self로 고치면 20에 15를 더한 35가 bag에 남는다. show는 금화를 읽기만 하므로 &self로 충분하다. bag은 이미 let mut로 만들어져 있어 고칠 것이 없다.
+
+== enumout | out | enumimpl | ghost
+say: 구조체처럼 열거형에도 impl로 메서드를 붙인다. 열거형 안에 적은 이름 하나하나를 갈래라고 하자. 메서드 안에서 match self를 쓰면 점 앞의 값이 어느 갈래인지에 따라 다른 값을 돌려줄 수 있다.
+&self로 받은 self는 참조지만, match가 참조를 따라가 견주므로 갈래 이름만 적으면 된다. 갈래마다 할 일을 메서드에 모으면 값을 쓰는 곳마다 match를 다시 적지 않아도 된다.
+예: 날씨 Sky의 fn temp(&self)가 Sky::Sunny면 30, Sky::Rainy면 17을 돌려준다고 하자. s에 Sky::Rainy가 들어 있으면 s.temp()는 17이다.
+C의 switch는 break가 없으면 다음 case로 내려가지만, match는 맞는 갈래 하나만 실행한다.
+ask: 화난 유령 a와 차분한 유령 b의 공격력을 구한다. 출력은 무엇일까?
+code:
+enum Mood {
+    Calm,
+    Angry,
+}
+impl Mood {
+    fn atk(&self) -> i32 {
+        match self {
+            Mood::Calm => 2,
+            Mood::Angry => 9,
+        }
+    }
+}
+fn main() {
+    let a = Mood::Angry;
+    let b = Mood::Calm;
+    println!("{}", a.atk());
+    println!("{}", b.atk() + a.atk());
+}
+wrong:
+2\n4
+1\n1
+9\n18
+explain: a는 Mood::Angry이므로 a.atk()는 9이고, b는 Mood::Calm이므로 b.atk()는 2다. 둘째 줄은 2 + 9 = 11이다. 2와 4는 언제나 첫 갈래가 실행된다고 본 것이다. 1과 1은 C의 enum처럼 Calm이 0, Angry가 1이라는 수로 계산된다고 본 것이다. 9와 18은 break 없는 switch처럼 Calm에서 Angry로 내려가 둘 다 9가 된다고 본 것이다.
+
+== debugfill | fill | debug | spider
+say: 직접 만든 타입은 println!으로 바로 출력할 수 없다. 어떤 모양으로 보여 줄지 정해지지 않았기 때문이다.
+타입을 만드는 줄 위에 #[derive(Debug)]를 적으면 {:?}로 출력하는 기능이 붙는다. derive는 기능을 만들어 붙이라는 지시이고, Debug는 그 기능의 이름이다. #[ ]로 감싼 이런 표시를 속성이라 한다. {}로 출력하는 모양은 사람이 직접 정해야 해서 derive로 만들 수 없다.
+Debug는 필드까지 모두 출력한다. 그래서 필드가 직접 만든 타입이면 그 타입에도 Debug를 붙여야 한다.
+예: struct Cup { ml: i32 } 위에 이 속성을 붙이고 {:?}로 출력하면 Cup { ml: 5 }처럼 나온다.
+ask: 크기가 4인 얼음 보석을 Gem { kind: Ice, size: 4 }로 출력하도록 빈칸을 채워라.
+code:
+#[derive(@1@)]
+enum Kind {
+    Fire,
+    Ice,
+}
+#[@2@(Debug)]
+struct Gem {
+    kind: Kind,
+    size: i32,
+}
+fn main() {
+    let k = Kind::Ice;
+    let g = Gem { kind: k, size: 4 };
+    println!(@3@, g);
+}
+tokens: derive | impl | Debug | "{:?}" | "{}"
+answer: Debug | derive | "{:?}"
+hint:
+Kind와 Gem 위에는 같은 속성이 들어간다.
+직접 만든 타입에 속성을 붙였을 때 쓸 수 있는 출력 모양을 골라라.
+explain: Gem을 {:?}로 출력하려면 Gem에 #[derive(Debug)]가 있어야 한다. Gem의 필드 kind는 직접 만든 타입 Kind이므로 Kind에도 같은 속성을 붙인다. {}를 고르면 출력 모양을 정한 적이 없어서 컴파일되지 않는다.
+
+== splitout | out | destruct | skull
+say: 구조체의 필드를 여러 변수로 한꺼번에 꺼내는 것을 구조 분해라 한다. 구조체를 만들 때와 반대로 =의 왼쪽에 구조체 모양을 적는다. 이때 ml: m은 필드 ml의 값을 새 변수 m에 넣으라는 뜻이다.
+짝은 적은 순서가 아니라 필드 이름으로 맞춘다. 순서를 잘못 적어 값이 뒤바뀌는 일을 막기 위해서다.
+예: 물약 p가 Potion { ml: 50, cost: 3 }일 때 let Potion { cost: c, ml: m } = p; 를 적으면 c는 3이고 m은 50이다.
+i32처럼 Copy 타입인 필드는 값이 복사되므로 p를 계속 쓸 수 있다. String 필드를 꺼내면 주인이 새 변수로 옮겨 간다.
+ask: 영웅 h의 필드를 a와 b로 꺼냈다. 출력은 무엇일까?
+code:
+struct Hero {
+    hp: i32,
+    atk: i32,
+}
+fn main() {
+    let h = Hero { hp: 30, atk: 7 };
+    let Hero { atk: a, hp: b } = h;
+    println!("{}", b - a);
+    println!("{} {}", a, h.hp);
+}
+wrong:
+-23\n30 30
+23\n7 0
+23\n7 23
+explain: 필드 이름으로 짝을 맞추므로 a는 atk의 7, b는 hp의 30이다. b - a는 23이고, 값은 복사되었으므로 h.hp는 30으로 남는다. 첫 줄이 -23인 보기는 적은 순서대로 a에 30, b에 7이 들어간다고 본 것이다. 마지막 수가 0인 보기는 값을 꺼내면 h가 빈다고 본 것이다. 마지막 수가 23인 보기는 b - a의 결과가 h.hp에 들어간다고 본 것이다.
+
+== dotfix | fix | dot | goblin
+say: 참조와 숫자는 타입이 달라서 ==로 바로 견줄 수 없다. 참조 앞에 *를 붙여 가리키는 값을 꺼내야 하고, 이것을 역참조라 한다.
+점을 찍을 때는 *가 필요 없다. 점이 참조를 따라가 실제 값을 찾기 때문이다. 이 자동 역참조는 참조를 가리키는 참조에서도 된다. 필드나 메서드를 쓸 때마다 *를 적는 수고를 덜어 주려고 만든 규칙이다. C는 포인터면 ->, 값이면 .을 쓰지만 러스트는 모두 .을 쓴다.
+예: 물약 cup을 가리키는 참조 p가 있으면 p.ml == 5로 적는다. let m = &cup.ml; 의 m은 필드 ml을 가리키는 참조이므로 *m == 5로 적는다.
+오류에서 compare는 견준다는 뜻이고, {integer}는 코드에 그냥 적은 5처럼 타입이 아직 정해지지 않은 정수를 가리킨다.
+ask: 등급이 8인 물건이 최고 등급 10인지, 행운의 등급 8인지 차례로 검사해 false와 true를 출력하려 한다. 고쳐야 할 줄을 골라라.
+code:
+struct Item {
+    level: i32,
+}
+impl Item {
+    fn is_max(&self) -> bool {
+        self.level == 10
+    }
+}
+fn lucky(n: &i32) -> bool {
+    n == 8
+}
+fn main() {
+    let item = Item { level: 8 };
+    let r = &item;
+    let s = &r;
+    println!("{}", s.is_max());
+    println!("{}", lucky(&item.level));
+}
+line: 10
+fixed: *n == 8
+clue: 참조와 숫자를 바로 견주어 컴파일이 막혔다. 점을 찍지 않고 참조를 그대로 견주는 곳을 찾아라.
+explain: n은 숫자를 가리키는 참조이므로 *n으로 값을 꺼내야 8과 견줄 수 있다. self.level은 점이 참조를 따라가므로 *가 필요 없다. s는 참조 r을 가리키는 참조지만, s.is_max()의 점은 item까지 따라간다. 등급은 8이므로 10과 견주면 false, 8과 견주면 true다.
+
+== chainout | out | ownself | bat
+say: 첫 매개변수를 & 없이 self로 적으면 값을 빌리지 않고, 점 앞에 있던 값의 주인이 메서드로 옮겨 간다(move). 직접 만든 구조체는 필드가 모두 i32여도 저절로 Copy 타입이 되지 않는다. 그래서 메서드를 부른 변수는 다시 쓸 수 없다.
+mut self로 적으면 넘겨받은 값을 메서드 안에서 바꿀 수 있다. 주인이 된 메서드가 바꾸는 것이므로, 부르는 변수는 let mut로 만들지 않아도 된다. 바꾼 self를 돌려주면 그 값을 받은 쪽이 새 주인이 된다. 원래 값을 더 쓰지 않을 때 복제하지 않고 고쳐서 돌려주려고 이렇게 쓴다.
+점을 이어 적으면 왼쪽 메서드가 돌려준 값으로 오른쪽 메서드를 부른다.
+예: 반죽 dough가 있을 때 dough.cut().bake()는 반죽을 자르고, 자른 반죽을 굽는다.
+ask: 공격력이 5인 칼 old로 두 메서드를 이어 불렀다. 출력은 무엇일까?
+code:
+struct Sword {
+    atk: i32,
+}
+impl Sword {
+    fn sharpen(mut self) -> Self {
+        self.atk += 4;
+        self
+    }
+    fn fuse(mut self) -> Self {
+        self.atk *= 2;
+        self
+    }
+}
+fn main() {
+    let old = Sword { atk: 5 };
+    let best = old.sharpen().fuse();
+    println!("{}", best.atk);
+}
+wrong:
+14
+10
+9
+explain: sharpen이 5에 4를 더해 공격력 9인 칼을 돌려주고, 그 칼로 fuse를 불러 9 * 2 = 18이 된다. 14는 오른쪽 fuse부터 실행해 5 * 2 + 4로 계산한 것이다. 10은 fuse가 old의 5에서 다시 시작한다고 본 것이다. 9는 첫 메서드가 돌려준 칼이 그대로 best에 담긴다고 본 것이다.
+
+== bosssplit | order | destruct | boss!
+say: 쌍검 사범: "두 칼을 벼린 다음에 나누어 쥐어라. 나눈 뒤에 벼리면 손에 든 칼은 무딘 그대로다."
+구조 분해에서 필드와 같은 이름의 변수를 만들 때는 ml: ml 대신 ml만 적는다. 구조체를 만들 때에도 필드와 이름이 같은 변수를 넣는다면 ml만 적는다. 같은 이름을 두 번 쓰지 않게 줄인 것이다.
+예: 변수 ml이 6이면 Potion { ml }은 필드 ml이 6인 물약이 된다. 물약 p에 let Potion { ml } = p; 를 적으면 필드의 값이 담긴 변수 ml이 생긴다.
+i32 필드는 꺼내는 순간의 값이 복사된다. 그 뒤에 p의 필드를 바꿔도 꺼낸 변수는 바뀌지 않는다.
+ask: 붉은 칼의 힘이 9, 푸른 칼의 힘이 4인 쌍검을 만들고 푸른 칼만 7 올린다. 두 힘을 변수로 꺼내 한 줄에 9 11이 출력되도록 줄을 차례로 놓아라.
+code:
+struct Twin {
+    red: i32,
+    blue: i32,
+}
+impl Twin {
+    fn new(red: i32, blue: i32) -> Self {
+        Self { red, blue }
+    }
+    fn sharpen(&mut self) {
+        self.blue += 7;
+    }
+}
+fn main() {
+    @@
+}
+blocks:
+let mut t = Twin::new(9, 4);
+t.sharpen();
+let Twin { red, blue } = t;
+println!("{} {}", red, blue);
+decoy: let mut t = Twin.new(9, 4);
+hint:
+new는 self를 받지 않으므로 타입 이름 뒤에 ::를 붙여 부른다.
+푸른 칼의 힘을 올린 다음에 값을 꺼내야 한다.
+explain: Twin::new(9, 4)로 쌍검을 만들고 sharpen으로 blue를 4에서 11로 올린 다음, 두 필드를 변수로 꺼내 출력한다. 먼저 꺼내고 sharpen을 부르면 변수 blue에는 복사해 둔 4가 남아 9 4가 나온다. Twin.new는 타입 이름에 점을 찍은 것이라 컴파일되지 않는다.
+
+== bossdot | out | dot | boss!
+say: 쌍검 사범: "참조 하나만 쥐고 있다고 얕보지 않겠다. 점 하나만 찍으면 네 칼이 내 몸에 닿는다."
+점은 가변 참조도 따라가 주인의 값을 찾는다. 이때 &mut self를 받는 메서드를 부르면 주인의 필드가 바뀐다. &self를 받는 메서드를 부르면 주인의 필드를 읽기만 한다. 가변 참조는 값을 바꾸는 일과 읽는 일을 모두 허락하므로 두 가지 메서드를 다 부를 수 있다.
+예: 금고 s에 금화가 3개 있고, put은 &mut self를 받아 금화를 더하는 메서드라고 하자. let g = &mut s; 다음에 g.put(4); 를 부르면 s의 금화는 7개가 된다. g는 금고를 베낀 값이 아니라 s를 가리키기 때문이다.
+ask: 체력이 40인 사범 b를 가변 참조 r로 공격한 뒤 두 값을 출력한다. 출력은 무엇일까?
+code:
+struct Boss {
+    hp: i32,
+}
+impl Boss {
+    fn hit(&mut self, n: i32) {
+        self.hp -= n;
+    }
+    fn half(&self) -> i32 {
+        self.hp / 2
+    }
+}
+fn main() {
+    let mut b = Boss { hp: 40 };
+    let r = &mut b;
+    r.hit(10);
+    println!("{}", r.half());
+    println!("{}", b.hp);
+}
+wrong:
+15\n15
+15\n40
+20\n40
+explain: r.hit(10)은 r이 가리키는 b의 체력을 40에서 30으로 줄인다. r.half()는 30 / 2 = 15를 계산해 돌려줄 뿐이라서 b.hp는 30으로 남는다. 15와 15는 half가 체력을 바꾼다고 본 것이다. 15와 40은 r이 b를 베낀 값이라고 본 것이다. 20과 40은 hit이 베낀 값을 줄여서 메서드가 끝나면 줄인 체력이 사라진다고 본 것이다.
+
+== bossown | fix | ownself | boss!
+say: 쌍검 사범: "칼의 힘만 재라고 했다. 누가 칼을 통째로 가져가라 했느냐."
+self로 받은 메서드는 값의 주인이 되고, 메서드가 끝날 때 돌려주지 않은 것을 정리한다. 그래서 읽기만 하는 메서드는 &self로 받는다.
+필드의 String을 꺼내 돌려주는 메서드는 self로 받아야 한다. 빌린 값에서 String의 주인을 빼내면 원래 주인에게 빈자리가 생기므로 러스트가 막는다.
+예: 편지 Note의 글을 꺼내 돌려주는 메서드는 fn take(self) -> String 으로 만든다. take를 부른 편지는 더 쓸 수 없다.
+오류에서 use of moved value는 주인이 이미 옮겨 간 값을 썼다는 뜻이다.
+ask: 공격력이 6인 칼의 힘 18을 출력한 다음, 칼을 녹여 얻은 이름 fang을 출력하려 한다. 고쳐야 할 줄을 골라라.
+code:
+struct Sword {
+    name: String,
+    atk: i32,
+}
+impl Sword {
+    fn power(self) -> i32 {
+        self.atk * 3
+    }
+    fn melt(self) -> String {
+        self.name
+    }
+}
+fn main() {
+    let n = String::from("fang");
+    let s = Sword { name: n, atk: 6 };
+    println!("{}", s.power());
+    println!("{}", s.melt());
+}
+line: 6
+fixed: fn power(&self) -> i32 {
+clue: 칼의 힘을 구할 때 s의 주인이 옮겨 가서 그 뒤에 칼을 녹일 수 없다. 숫자를 읽기만 하면 되는데 칼을 통째로 받는 메서드를 찾아라.
+explain: power가 self로 칼을 받으면 s의 주인이 power로 옮겨 가서 s.melt()를 부를 수 없다. &self로 고치면 칼을 빌려 6 * 3 = 18을 계산하고, 주인은 s로 남는다. melt는 name의 String을 꺼내 돌려주므로 self로 받는 것이 맞다. melt를 &self로 바꾸면 빌린 칼에서 이름을 빼낼 수 없어 컴파일되지 않는다.

@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { load } from '../app/js/chapters.js';
+import { labelOf, load } from '../app/js/chapters.js';
 
 const list = process.argv.slice(2).map(Number); const root = fileURLToPath(new URL('..', import.meta.url));
 const { chromium } = createRequire(new URL('../../game/package.json', import.meta.url))('@playwright/test');
@@ -69,6 +69,6 @@ for (const ch of list) {
     try { await play(p, true); await p.locator('[data-result="ok"]:visible').waitFor(); row.ok_text = await p.locator('[data-result]:visible').innerText(); await look('ok'); } catch (e) { row.issues.ok = ['정답 길 실패 | ' + e.message.split('\n')[0]]; }
     rows.push(row);
   }
-  writeFileSync(`${dir}/ch${ch}.json`, JSON.stringify({ rows, errors }, null, 1)); console.log(`${ch}장 ${rows.length}문제, 걸린 것 ${rows.reduce((n, r) => n + Object.values(r.issues).flat().length, 0)}, 브라우저 오류 ${errors.length}`); await ctx.close();
+  writeFileSync(`${dir}/ch${ch}.json`, JSON.stringify({ rows, errors }, null, 1)); console.log(`${labelOf(ch)} ${rows.length}문제, 걸린 것 ${rows.reduce((n, r) => n + Object.values(r.issues).flat().length, 0)}, 브라우저 오류 ${errors.length}`); await ctx.close();
 }
 await browser.close(); srv.kill();
