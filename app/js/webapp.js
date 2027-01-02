@@ -33,3 +33,5 @@ addEventListener('beforeinstallprompt', (event) => {
 
 // PC에서 고치며 볼 때는 옛 파일이 남지 않게 끈다. 시험할 때만 ?sw=1로 켠다
 if ('serviceWorker' in navigator && (!local || new URLSearchParams(location.search).has('sw'))) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+// 폰의 저장 공간이 모자랄 때 브라우저가 진도를 지우지 않게 부탁한다
+navigator.storage?.persist?.().catch(() => {});

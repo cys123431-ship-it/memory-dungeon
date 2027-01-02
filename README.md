@@ -14,7 +14,8 @@
 | 문제 고치기 | `content/chNN.txt`를 고치고 `node tools/build.mjs NN` (gcc, gdb 필요) |
 | 올리기 전 | `node tools/pack.mjs` (인터넷 없이 열 때 쓰는 파일 목록을 새로 쓴다) |
 | 글 검사 | `node tests/content.test.mjs` |
-| 화면 시험 | `node tests/play.test.mjs 단원`, `node tests/webapp.test.mjs` (옆 폴더의 Playwright 필요) |
+| 화면 시험 | `node tests/play.test.mjs 단원`, `node tests/webapp.test.mjs`, `node tests/habits.test.mjs`(뒤로 단추, 이어하기, 소리 같은 게임 점검표) (옆 폴더의 Playwright 필요) |
+| 화면 전수 검사 | `node tests/audit.mjs 단원…` 뒤에 `python -X utf8 tests/audit-sum.py` |
 
 1장과 11장은 `app/js/ch01.js`, `app/js/ch11.js`에 직접 적혀 있다. 나머지 단원의 정답과 변수 변화는 프로그램을 실제로 컴파일하고 실행해서 얻는다.
 

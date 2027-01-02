@@ -12,7 +12,7 @@ card: typedef | 자료형의 새 이름 | typedef struct\n} Knight; | 긴 자료
 card: quiz | 문자열 비교 | strcmp(a, b)\nresult == 0 | strcmp는 두 문자열이 같을 때 0을 돌려준다. 구조체 배열의 정답과 입력을 비교할 수 있다.
 
 == bundle | out | struct | slime
-say: int 변수 하나에는 값이 하나만 들어간다. 기사의 체력과 공격력처럼 함께 다룰 값은 struct로 묶어 새로운 자료형을 만들 수 있다. struct Knight { int hp; int atk; };에서 hp와 atk를 멤버라고 하고, 이 정의 뒤에는 세미콜론 ;이 필요하다.
+say: int 변수 하나에는 값이 하나만 들어간다. 기사의 체력과 공격력처럼 함께 다룰 값은 struct로 묶어 새로운 자료형을 만들 수 있다. 이것을 구조체라고 한다. struct Knight { int hp; int atk; };에서 hp와 atk를 멤버라고 하고, 이 정의 뒤에는 세미콜론 ;이 필요하다.
 struct Knight k;처럼 써야 실제로 기사 한 명의 값을 담을 변수 k가 만들어진다. k.hp처럼 변수 이름 뒤에 점 .과 멤버 이름을 붙여 그 멤버를 읽거나 바꾼다. 예를 들어 struct Slime { int hp; };를 정의한 뒤 struct Slime s; s.hp = 8;이라고 하면 s의 hp는 8이 된다.
 ask: 골렘이 이 프로그램을 실행하면 화면에 무엇이 나올까?
 code:
@@ -54,7 +54,7 @@ explain: p를 만들 때 heal에 10을 넣었다. 다음 줄에서 10 + 5를 계
 
 == copyknight | out | init | goblin
 say: { }로 멤버의 첫 값을 한 번에 넣을 때는 정의에 적은 멤버 순서대로 적는다. struct Pair { int x; int y; };라면 struct Pair p = { 2, 4 };는 x에 2, y에 4를 넣는다. 서로 같은 구조체 자료형의 변수 사이에는 b = a;처럼 대입할 수 있다.
-이때 a의 멤버 값이 전부 b에 복사되어 서로 다른 두 변수가 된다. 따라서 그다음에 b의 멤버를 바꿔도 a의 멤버는 바뀌지 않는다.
+이때 a의 멤버 값이 전부 b에 복사된다. a와 b는 서로 다른 변수다. 따라서 그다음에 b의 멤버를 바꿔도 a의 멤버는 바뀌지 않는다.
 ask: 두 줄에 무엇이 출력될까?
 code:
 struct Knight {
@@ -72,12 +72,12 @@ int main(void) {
 }
 wrong: 9 5\n9 5
 30 5\n30 5
-explain: 처음에는 a와 b 모두 hp가 30이고 atk가 5다. 그다음 b.hp만 9로 바꿨으므로 a는 30과 5를 유지하고 b는 9와 5를 가진다. b까지 9와 5로 보고 a도 같다고 판단하면 서로 다른 변수라는 점을 놓친 것이다.
+explain: b = a;를 실행하면 a와 b 모두 hp가 30이고 atk가 5다. 그다음 b.hp만 9로 바꿨으므로 a는 30과 5를 유지하고 b는 9와 5를 가진다. b를 바꾸면 a까지 바뀐다고 생각했다면 둘이 서로 다른 변수라는 점을 놓친 것이다.
 
 == rename | fix | struct | mimic
-say: 구조체의 멤버로 char 배열을 두면 이름 같은 문자열을 담을 수 있다. 그런데 k.name = "Lance";처럼 문자열을 배열에 통째로 대입할 수 없다. 배열 이름은 값을 통째로 바꿀 수 있는 변수가 아니기 때문이다.
+say: 구조체의 멤버로 char 배열을 두면 이름 같은 문자열을 담을 수 있다. 그런데 k.name = "Lance";처럼 문자열을 배열에 통째로 대입할 수 없다. 배열 이름은 값을 통째로 바꿀 수 있는 변수가 아니기 때문이다. 변수를 만들면서 { "Arthur", 40 }처럼 첫 값을 넣는 것은 된다.
 대신 string.h에 선언된 strcpy(k.name, "Lance");를 써서 원본 문자열을 목적지 배열에 복사한다. 목적지 배열은 원본 문자열과 끝 표시 \0까지 담을 만큼 커야 한다. %s는 문자열을 출력하는 표시다.
-ask: 이름을 Lance로 바꾼 뒤 Lance 40이 출력되게 잘못된 한 줄을 고쳐라.
+ask: 이름을 Lance로 바꿔 Lance 40을 출력하려고 한다. 잘못된 줄은?
 code:
 struct Knight {
     char name[8];
@@ -91,11 +91,12 @@ int main(void) {
 }
 line: 7
 fixed:     strcpy(k.name, "Lance");
+clue: 안내는 배열에 =로 값을 넣을 수 없다는 뜻이다. 이미 만들어진 배열에 문자열을 넣으려는 줄을 찾아라.
 explain: name은 char 배열이므로 문자열을 통째로 대입할 수 없다. strcpy가 "Lance"와 끝 표시 \0을 k.name에 복사하고, hp는 처음 넣은 40을 그대로 유지한다.
 
 == army | out | array | ghost
 say: 구조체를 배열로 만들면 같은 모양의 값을 여러 개 모을 수 있다. 배열의 번호는 앞에서 배운 것처럼 0부터 시작한다. 구조체 세 개를 담은 bag이라면 bag[0], bag[1], bag[2]로 각각 가리킨다.
-초기화할 때는 구조체 하나씩 중괄호로 묶는다. 예를 들어 멤버가 int n 하나인 struct Slot으로 struct Slot s[2] = { { 4 }, { 9 } };는 s[0].n에 4, s[1].n에 9를 넣는다. 배열 번호를 먼저 고르고 점 뒤에 멤버를 적는다.
+초기화할 때는 구조체 하나씩 중괄호로 묶는다. 예를 들어 struct Slot의 멤버가 int n 하나라면, struct Slot s[2] = { { 4 }, { 9 } };는 s[0].n에 4, s[1].n에 9를 넣는다. 배열 번호를 먼저 고르고 점 뒤에 멤버를 적는다.
 ask: 세 줄에 어떤 수가 나올까?
 code:
 struct Item {
@@ -157,7 +158,7 @@ int main(void) {
 wrong: in 30\nout 30
 in 20\nout 20
 in 20\nout 30
-explain: 함수의 복사본은 20 + 10으로 30이 되어 in 30을 출력한다. main의 원본 k는 여전히 20이므로 out 20이 나온다. out 30이 나온다고 본 것은 복사본의 변경을 원본에까지 적용한 계산이다.
+explain: heal이 받은 k는 복사본이다. 복사본의 hp가 20 + 10인 30이 되어 in 30이 출력된다. main의 원본 k는 여전히 20이므로 out 20이 나온다. out 30이 나온다고 본 것은 복사본의 변경을 원본에까지 적용한 계산이다.
 
 == hitpointer | fill | arrow | goblin
 say: 원본 구조체를 바꾸는 함수에는 주소를 넘긴다. 매개변수를 struct Knight *p처럼 포인터로 선언하면, 호출할 때 &k로 원본의 주소를 전달한다. 함수 안에서는 p->hp를 써서 원본의 hp를 읽고 바꾼다.
@@ -222,12 +223,12 @@ int main(void) {
 wrong: 12 9
 8 7
 4 9
-explain: union에서 가장 큰 멤버는 8바이트 포인터이므로 sizeof(b)는 8이다. 마지막에 b.n에 9를 넣었고 그 값을 읽는다. 12 9는 두 멤버의 크기를 더한 값이지만 union은 두 멤버가 같은 칸을 함께 쓴다.
+explain: union에서 가장 큰 멤버는 8바이트 포인터이므로 sizeof(b)는 8이다. 마지막에 b.n에 9를 넣었고 그 값을 읽는다. 12 9의 12는 두 멤버의 크기 4와 8을 더한 값인데, union은 두 멤버가 같은 칸을 함께 쓰므로 더하지 않는다.
 
 == shortname | out | typedef | boss!
 say: 이름표 도둑: "길고 늘어지는 이름부터 없애 주마!"
 typedef는 이미 있는 자료형에 새 이름을 붙이는 명령이다. typedef int Gold;라고 하면 Gold는 int와 같은 자료형의 이름이 되어 Gold g = 10;처럼 쓸 수 있다. typedef struct { int hp; } Knight;는 구조체 자료형을 만들고 그 자료형을 Knight라고 부르겠다는 뜻이다.
-이후에는 struct를 다시 적지 않고 Knight k = { 40 };처럼 변수를 만든다. 새 변수를 만드는 것이 아니라 자료형을 부르는 이름을 마련하는 것이다.
+이 줄에서는 자료형의 이름만 생기고 변수는 아직 없다. 그다음에 struct를 다시 적지 않고 Knight k = { 40 };이라고 쓰면 변수 k가 만들어진다.
 ask: 기사의 이름과 레벨이 어떻게 출력될까?
 code:
 typedef struct {
@@ -248,8 +249,8 @@ explain: Knight는 구조체 자료형의 이름이고 k가 실제 변수다. �
 == rect | out | struct | boss!
 say: 이름표 도둑: "병영의 땅까지 내 것으로 그려 넣겠다!"
 struct Point처럼 만든 자료형은 다른 구조체의 멤버가 될 수 있다. struct Rect가 struct Point a와 struct Point b를 멤버로 두면, r.b.x처럼 점을 왼쪽부터 차례로 읽는다. r.b는 r 안의 점 b이고, r.b.x는 그 점의 x 좌표다.
-초기화할 때도 각 점을 { x, y }로 묶고 두 점을 다시 중괄호로 묶는다. 두 꼭짓점의 x 차이는 가로 길이, y 차이는 세로 길이다. 넓이는 두 차이를 곱해서 구한다.
-ask: 두 점 (2, 3)과 (8, 11)을 맞은편 꼭짓점으로 하는 사각형의 넓이는 무엇이 출력될까?
+초기화할 때도 각 점을 { x, y }로 묶고 두 점을 다시 중괄호로 묶는다. 직사각형에서 마주 보는 두 꼭짓점의 x 차이는 가로 길이, y 차이는 세로 길이다. 넓이는 두 차이를 곱해서 구한다.
+ask: 왼쪽 아래 꼭짓점이 (2, 3), 오른쪽 위 꼭짓점이 (8, 11)인 직사각형이 있다. 넓이로 무엇이 출력될까?
 code:
 struct Point {
     int x;

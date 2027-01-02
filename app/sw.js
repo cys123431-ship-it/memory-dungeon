@@ -1,5 +1,5 @@
 // tools/pack.mjs가 만든 파일이다. 직접 고치지 않는다.
-const CACHE = 'memory-dungeon-9d527e280b53';
+const CACHE = 'memory-dungeon-65cc102a134f';
 const FILES = [
   "./",
   "icon-512.png",
@@ -38,7 +38,10 @@ const FILES = [
 ];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('memory-dungeon-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+// 제목 글꼴은 다른 곳에 있다. 처음 받은 것을 넣어 두고 인터넷이 없을 때 쓴다
+const FONT = /^https:\/\/cdn\.jsdelivr\.net\/npm\/galmuri@/;
 self.addEventListener('fetch', (e) => {
+  if (FONT.test(e.request.url)) { e.respondWith(caches.open('memdungeon-font').then(async (c) => { const old = await c.match(e.request); if (old) return old; const got = await fetch(e.request); if (got.ok) await c.put(e.request, got.clone()); return got; })); return; }
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
   e.respondWith(caches.open(CACHE).then((c) => c.match(e.request, { ignoreSearch: true })).then((r) => r || fetch(e.request)));
 });

@@ -5,6 +5,8 @@ import { createVM } from './cvm.js';
 import { drawSprite, spriteSize } from './sprites.js';
 
 const CHAPTER_KEY = 'memdungeon-chapter';
+// 소리는 모든 단원이 함께 쓰는 설정이다
+const SOUND_KEY = 'memdungeon-sound';
 // 어느 단원을 열지: 주소의 ?ch= → 마지막에 고른 단원 → 1장
 function pickChapter() {
   const asked = Number(new URLSearchParams(location.search).get('ch'));
@@ -123,7 +125,6 @@ function readState() {
     clean.streak = safeInteger(parsed.streak);
     clean.best = safeInteger(parsed.best);
     clean.ms = safeInteger(parsed.ms);
-    clean.sound = typeof parsed.sound === 'boolean' ? parsed.sound : true;
     clean.cleared = parsed.cleared === true;
 
     if (Array.isArray(parsed.cards)) {
@@ -156,6 +157,11 @@ function readState() {
 }
 
 let state = readState();
+try {
+  state.sound = localStorage.getItem(SOUND_KEY) !== 'off';
+} catch {
+  // 저장을 못 쓰면 소리를 켠 채로 시작한다
+}
 
 const runtime = {
   screen: 'title',
@@ -202,7 +208,6 @@ function saveState() {
       cards: state.cards,
       titles: state.titles,
       review: state.review,
-      sound: state.sound,
       cleared: state.cleared,
     }));
     hasStoredRun = true;
@@ -315,7 +320,46 @@ function showScreen(name) {
     section.hidden = section.dataset.screen !== name;
   }
   dom.stageEffects.replaceChildren();
+  syncHistory();
 }
+
+// 폰의 뒤로 단추: 제목이 아닌 화면에서는 제목으로 돌아가고, 제목에서는 앱을 나간다.
+// 제목을 떠날 때 방문 기록을 한 칸 쌓고, 화면의 단추로 돌아오면 그 칸을 도로 뺀다
+let leaving = false;
+function syncHistory() {
+  const inside = history.state?.inside === true;
+  if (leaving) {
+    return;
+  }
+  if (runtime.screen !== 'title' && !inside) {
+    history.pushState({ inside: true }, '');
+  } else if (runtime.screen === 'title' && inside) {
+    leaving = true;
+    history.back();
+  }
+}
+window.addEventListener('popstate', () => {
+  if (leaving) {
+    leaving = false;
+    syncHistory();
+  } else if (runtime.screen !== 'title') {
+    enterTitle();
+  }
+});
+
+// 화면을 끄거나 다른 앱을 쓰는 동안은 걸린 시간에 넣지 않는다
+document.addEventListener('visibilitychange', () => {
+  if (!runtime.floorActive) {
+    return;
+  }
+  if (document.hidden) {
+    checkpointTime();
+    runtime.clockStart = null;
+    saveState();
+  } else {
+    runtime.clockStart = Date.now();
+  }
+});
 
 function checkpointTime() {
   if (!runtime.floorActive || runtime.clockStart === null) {
@@ -1146,7 +1190,7 @@ function openProblem(options = {}) {
   renderMemory(runtime.viewCells);
   drawScene();
   dom.sayText.hidden = false;
-  dom.sayText.replaceChildren(...runtime.data.say.split('\n').map((line) => element('span', 'say-line', line.replace(/(?:int )?\*?[\w가-힣]+ = [^;]{1,16};/g, (code) => code.replaceAll(' ', '\u00a0').replaceAll('-', '-\u2060')))));
+  dom.sayText.replaceChildren(...runtime.data.say.split('\n').map((line) => element('span', 'say-line', glue(line))));
   dom.askText.textContent = runtime.data.ask;
   dom.battleNotice.textContent = '';
   dom.memoryStatus.textContent = runtime.stage.boss ? '보스전' : '';
@@ -1156,7 +1200,29 @@ function openProblem(options = {}) {
   }
   renderControls();
   drawActors();
+  showMore();
 }
+
+// 글 속의 짧은 코드(int n = 3; p->hp ' ')가 줄 끝에서 쪼개지지 않게 묶는다
+function glue(line) {
+  return line.replace(/(?:int )?\*?[\w가-힣]+ = [^;]{1,16};/g, (code) => code.replaceAll(' ', '\u00a0').replaceAll('-', '-\u2060')).replace(/->/g, '\u2060-\u2060>\u2060').replace(/' '/g, "'\u00a0'");
+}
+
+// 설명이 길어 답 단추가 화면 아래에 있으면 아래에 더 있다고 알려 준다
+function showMore() {
+  const first = dom.controls.querySelector('button, textarea');
+  $('moreButton').hidden = runtime.busy || dom.sayText.hidden || !first
+    || first.getBoundingClientRect().top < dom.battle.clientHeight - 24;
+}
+dom.battle.addEventListener('scroll', showMore, { passive: true });
+// 화면을 돌리거나 글이 다시 나뉘어 높이가 바뀌면 다시 잰다
+const sizes = new ResizeObserver(showMore);
+sizes.observe(dom.battle);
+sizes.observe(dom.controls);
+new MutationObserver(showMore).observe(dom.controls, { childList: true });
+$('moreButton').addEventListener('click', () => {
+  dom.askText.scrollIntoView({ block: 'start', behavior: REDUCED.matches ? 'auto' : 'smooth' });
+});
 
 function drawScene(frame) {
   const { scene } = runtime.data;
@@ -1232,7 +1298,8 @@ function renderFillControls() {
   }
   wrap.append(element('p', 'label code-label', '완성할 프로그램'));
   const pre = element('pre', 'code');
-  fitCode(pre, fillCode(runtime.program));
+  // 빈칸은 글자보다 넓으므로 그만큼 더 잡는다
+  fitCode(pre, code.replace(/@(\d)@/g, (_, k) => '_'.repeat(Math.max(6, (tokens[runtime.program[k - 1]] || '').length + 3))));
   code.split('\n').forEach((line, i) => {
     const row = element('span', 'code-line');
     row.append(element('span', 'line-number', String(i + 1)), document.createTextNode(' '));
@@ -1299,6 +1366,7 @@ function renderArrangeControls() {
   wrap.append(element('p', 'label code-label', repeat ? '내가 만든 프로그램' : '내가 놓은 순서'));
   const list = element('div', 'program');
   const { pre, post } = runtime.data;
+  fitCode(list, [pre, post, ...blocks].filter(Boolean).join('\n'));
   const fixedRows = (text, from) => text.split('\n').forEach((line, i) => {
     const row = element('div', 'program-row fixed');
     row.append(element('span', 'line-number', String(from + i)), element('span', 'program-text', line));
@@ -1427,7 +1495,7 @@ async function runBuild() {
     }
     playVictory();
   }
-  showResult({ ok: outcome.ok, title: outcome.ok ? CHAPTER.win : '아직 목표와 다르다', message: outcome.ok ? '' : outcome.msg, mine: outcome.out, made: kind === 'fill' ? fillCode(runtime.program) : runtime.data.outcomes ? programText(runtime.program) : '', explain: outcome.ok ? explain : '' });
+  showResult({ ok: outcome.ok, title: outcome.ok ? CHAPTER.win : '아직 목표와 다르다', message: outcome.ok ? '' : outcome.msg, hint: !outcome.ok && runtime.data.outcomes ? runtime.data.hints[Math.min(runtime.attempts, runtime.data.hints.length) - 1] : '', mine: outcome.out, made: kind === 'fill' ? fillCode(runtime.program) : runtime.data.outcomes ? programText(runtime.program) : '', explain: outcome.ok ? explain : '' });
 }
 
 function disableChoices(chosenButton) {
@@ -1474,7 +1542,7 @@ function setResultButtons(panel, ok) {
       actions.append(makeButton('정답 보기', 'show', 'secondary'));
     }
   } else {
-    actions.append(makeButton('비슷한 문제로 다시', 'retry'));
+    actions.append(makeButton('다시 풀기', 'retry'));
     if (runtime.attempts >= 2) {
       actions.append(makeButton('다음', 'next', 'secondary'));
     }
@@ -1494,7 +1562,10 @@ function showResult(config) {
     panel.append(element('p', 'result-detail', `고른 답: ${runtime.selectedText}`));
   }
   if (config.message) {
-    panel.append(element('p', '', config.message));
+    panel.append(element('p', '', glue(config.message)));
+  }
+  if (config.hint) {
+    panel.append(element('p', 'result-hint', glue(config.hint)));
   }
   if (config.mine) {
     panel.append(element('p', 'result-code-label', '내 프로그램의 출력'), element('pre', 'console-text', config.mine));
@@ -1503,10 +1574,10 @@ function showResult(config) {
     panel.append(element('p', 'result-code-label', '내가 만든 프로그램'), buildCode(config.made));
   }
   if (config.changes) {
-    panel.append(element('p', 'result-detail', config.changes));
+    panel.append(element('p', 'result-detail', glue(config.changes)));
   }
   if (config.explain) {
-    panel.append(element('p', 'result-detail', config.explain));
+    panel.append(element('p', 'result-detail', glue(config.explain)));
   }
   if (config.alternative) {
     panel.append(element('p', 'result-code-label', '다른 방법:'));
@@ -1549,7 +1620,7 @@ async function evaluateImmediate(ok, chosenText) {
     const frames = runtime.data.play?.().frames || [];
     if (runtime.data.kind === 'fix') {
       if (!ok) {
-        showResult({ ok, title: CHAPTER.lose, message: '그 줄은 잘못되지 않았다. 아래에서 안내와 코드를 다시 견주어 봐라.' });
+        showResult({ ok, title: CHAPTER.lose, message: `그 줄은 고치지 않아도 된다. ${runtime.data.clue || ''}` });
         return;
       }
       dom.controls.replaceChildren(element('p', 'label code-label', '고친 프로그램'), buildCode(runtime.data.fixedCode));
@@ -2016,6 +2087,9 @@ dom.titleStart.addEventListener('click', (event) => {
   if (!button) {
     return;
   }
+  if (button.dataset.act === 'restart' && !confirm(`처음부터 다시 하면 ${state.stage + 1}번 문제까지 온 진도가 사라진다. 얻은 카드는 남는다. 처음부터 할까?`)) {
+    return;
+  }
   if (button.dataset.act === 'start' || button.dataset.act === 'restart') {
     beginFloor(true);
   } else if (button.dataset.act === 'continue') {
@@ -2029,7 +2103,11 @@ dom.reviewButton.addEventListener('click', beginReview);
 
 dom.soundButton.addEventListener('click', () => {
   state.sound = !state.sound;
-  saveState();
+  try {
+    localStorage.setItem(SOUND_KEY, state.sound ? 'on' : 'off');
+  } catch {
+    // 저장을 못 쓰면 이번에만 바뀐다
+  }
   renderTitle();
   if (state.sound) {
     ensureAudio();
@@ -2201,7 +2279,8 @@ $('mapList').addEventListener('click', (event) => {
   } catch {
     query.set('ch', String(no));
   }
-  location.search = query.toString();
+  // 뒤로 단추가 앞 단원으로 가지 않게 지금 기록을 바꾼다
+  location.replace(`?${query}`);
 });
 
 dom.chestChoices.addEventListener('click', (event) => {

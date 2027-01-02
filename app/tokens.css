@@ -11,7 +11,7 @@
   /* 글꼴 */
   --font-display: "Galmuri11", "Noto Sans KR", "Malgun Gothic", monospace;
   --font-body: "Noto Sans KR", "Malgun Gothic", sans-serif;
-  --font-mono: "DM Mono", "D2Coding", Consolas, monospace;
+  --font-mono: "DM Mono", "D2Coding", Consolas, "Noto Sans Mono", "Noto Sans KR", "Malgun Gothic", monospace;
   /* 크기 */
   --size-display: 40px;
   --size-h1: 28px;

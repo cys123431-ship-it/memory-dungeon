@@ -30,7 +30,7 @@ export function runGrid(grid, program) {
 export function runSteps(count, why, program) {
   const frames = [];
   for (let i = 0; i < program.length; i += 1) {
-    if (program[i] !== i) return { ok: false, frames, msg: `${i + 1}번째가 아직 그 차례가 아니다. ${why[program[i]]}` };
+    if (program[i] !== i) return { ok: false, frames, msg: `${i + 1}번째에 놓은 것은 아직 나올 차례가 아니다. ${why[program[i]]}` };
     frames.push({ line: i + 1 });
   }
   return program.length === count ? { ok: true, frames, msg: '' } : { ok: false, frames, msg: `여기까지는 맞다. 아직 놓지 않은 것이 ${count - program.length}개 있다.` };
@@ -39,7 +39,7 @@ export function runSteps(count, why, program) {
 // 가장 큰 수 찾기를 조립한 의사 코드를 실행한다
 export const MAX_LINES = [
   'largest ← 첫 번째 수',
-  '나머지 수를 하나씩 item에 꺼내며 되풀이',
+  '나머지 수를 하나씩 꺼내 item에 넣으며 되풀이',
   '    만약 item > largest 이면',
   '        largest ← item',
   'largest를 출력',

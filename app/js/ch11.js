@@ -181,7 +181,7 @@ export const STAGES = [
         code: 'p = 0;',
         ask: '실행하면 무슨 일이 일어날까?',
         options: [
-          { text: `박쥐는 그대로 ${josa(n, '이')}고 화살표만 사라진다`, ok: true },
+          { text: `박쥐는 그대로 ${n}이고 화살표만 사라진다`, ok: true },
           { text: '박쥐의 체력이 0이 된다' },
           { text: '아무것도 바뀌지 않는다' },
         ],
@@ -197,7 +197,7 @@ export const STAGES = [
         say: '동료의 코드 p = 0; 은 박쥐의 체력이 아니라 p를 바꿨다. 코드를 고쳐서 박쥐를 잡자.',
         vars: [me(hp), int('bat_hp', r(7, 15)), ptr('p', 'bat_hp')],
         sealed: ['bat_hp'],
-        ask: '한 글자만 더해서 박쥐의 체력을 0으로 만들어라.',
+        ask: '이 줄에 한 글자만 더해서 박쥐의 체력을 0으로 만들어라. 고친 한 줄을 모두 적는다.',
         goal: (g) => g('bat_hp') === 0,
         hints: ['화살표를 따라가게 하는 기호가 빠졌다.', '?p = 0;'],
         solution: '*p = 0;',
@@ -228,7 +228,7 @@ export const STAGES = [
       const g = r(12, 19);
       return {
         kind: 'choice',
-        say: '이번에는 포인터가 아니라 보통 int 변수를 만든다. int n = *p; 는 새 변수 n의 칸을 만들고, p가 가리키는 칸의 값을 읽어 그 칸에 넣는다.\n다음 줄의 n = 0; 은 n 칸의 값을 바꾼다.',
+        say: '이번에는 포인터가 아니라 보통 int 변수를 만든다. int n = *p; 는 새 변수 n의 칸을 만들고, p가 가리키는 칸의 값을 읽어 n 칸에 넣는다.\n다음 줄의 n = 0; 은 n 칸의 값을 바꾼다.',
         vars: [me(hp), int('goblin_hp', g), ptr('p', 'goblin_hp')],
         code: 'int n = *p;\nn = 0;',
         ask: '실행이 끝나면 고블린의 체력은?',
@@ -243,7 +243,7 @@ export const STAGES = [
       const n = r(31, 48);
       return {
         kind: 'write', lines: 2,
-        say: '상자가 입을 벌렸다! 상자인 척하던 괴물, 미믹이다.\n급히 꺼낸 활 r은 만들기만 하고 주소를 넣지 않았다. 이때 r이 어디를 가리키는지는 알 수 없어서, 바로 *r에 값을 넣으면 엉뚱한 칸이 바뀌거나 프로그램이 멈춘다.',
+        say: '상자가 입을 벌렸다! 상자인 척하던 괴물, 미믹이다.\n급히 꺼낸 활 r은 만들기만 하고 주소를 넣지 않았다. 이때 r이 어디를 가리키는지는 알 수 없어서, 바로 *r에 값을 넣으면 무슨 일이 일어날지 알 수 없다. 엉뚱한 칸이 바뀌거나 프로그램이 멈출 수 있다.',
         vars: [me(hp), int('mimic_hp', n), ptr('r', null)],
         sealed: ['mimic_hp'],
         ask: 'r로 미믹의 체력을 0으로 만들어라.',

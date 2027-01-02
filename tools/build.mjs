@@ -13,8 +13,10 @@ import { josa } from '../app/js/josa.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..'); const WORK = join(tmpdir(), 'cgame-build'); const CACHE = join(WORK, 'cache'); mkdirSync(CACHE, { recursive: true });
 const TOOL = createHash('md5').update(readFileSync(join(root, 'tools/rt.c'))).update(readFileSync(join(root, 'tools/trace.py'))).digest('hex');
+// 끝없이 나오는 출력은 앞의 여섯 줄만 보여 준다
+const short = (s = '') => { const t = s.slice(0, 160).split('\n'); return t.length > 8 ? `${t.slice(0, 6).join('\n')}\n⋯` : t.join('\n'); };
 const RT = join(WORK, `rt-${TOOL.slice(0, 8)}.o`); if (!existsSync(RT)) execFileSync('gcc', ['-g', '-c', '-w', join(root, 'tools/rt.c'), '-o', RT]);
-const KEYS = ['say', 'ask', 'code', 'raw', 'input', 'vars', 'right', 'wrong', 'line', 'fixed', 'tokens', 'answer', 'blocks', 'decoy', 'hint', 'explain', 'check', 'label', 'goal', 'copy', 'titles', 'card', 'warn'];
+const KEYS = ['say', 'ask', 'code', 'raw', 'input', 'vars', 'right', 'wrong', 'line', 'fixed', 'tokens', 'answer', 'blocks', 'decoy', 'hint', 'clue', 'explain', 'check', 'label', 'goal', 'copy', 'titles', 'card', 'warn'];
 const PRE = '#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <ctype.h>\n#include <math.h>\n#include <time.h>\n#include <limits.h>\n#include <assert.h>\n#include <stdarg.h>\n';
 let jobs = 0; const wait = []; const LANES = 4;
 const lane = async (f) => { if (jobs >= LANES) await new Promise((r) => wait.push(r)); jobs += 1; try { return await f(); } finally { jobs -= 1; wait.shift()?.(); } };
@@ -87,8 +89,16 @@ const paragraphs = (s) => s.split('\n').flatMap((p) => {
   return out;
 }).join('\n');
 const lines = (s) => (s || '').split('\n').filter((l) => l.trim());
+// 자주 나오는 컴파일 오류는 무엇이 잘못됐는지까지 말해 준다
+const cause = (text, at) => {
+  const m = text.match(/'(\w+)' undeclared/); if (m) return `${at}에 그 앞에서 선언하지 않은 이름이 있다: ${m[1]}`;
+  if (/'else' without a previous 'if'/.test(text)) return `${at}의 else 바로 앞에 짝이 되는 if가 없다.`;
+  if (/lvalue required/.test(text)) return `${at}에서 = 왼쪽에 값을 넣을 수 없는 것이 놓였다.`;
+  if (/case label does not reduce/.test(text)) return `${at}의 case 뒤에는 정해진 값만 적을 수 있다.`;
+  return '';
+};
 const say = (r, goal) => {
-  if (r.kind === 'compile') { const e = r.notes.find((n) => n.kind === 'error'); return e ? `컴파일되지 않았다. 컴파일러가 ${e.line > 0 ? `${e.line}번째 줄 근처에서 ` : ''}문법이 맞지 않는 곳을 찾았다.` : `컴파일은 됐지만 링크에서 멈췄다.${r.link ? ` ${r.link}라는 함수를 찾지 못했다.` : ''}`; }
+  if (r.kind === 'compile') { const e = r.notes.find((n) => n.kind === 'error'); const at = e?.line > 0 ? `${e.line}번째 줄` : '프로그램'; const why = e && cause(e.text || '', at); if (why) return `컴파일되지 않았다. ${why}`; return e ? `컴파일되지 않았다. 컴파일러가 ${e.line > 0 ? `${e.line}번째 줄 근처에서 ` : ''}문법이 맞지 않는 곳을 찾았다.` : `컴파일은 됐지만 링크에서 멈췄다.${r.link ? ` ${r.link}라는 함수를 찾지 못했다.` : ''}`; }
   if (r.kind === 'time') return '프로그램이 끝나지 않고 계속 돈다.';
   if (r.kind === 'crash') return '실행하는 도중에 프로그램이 죽었다.';
   if (r.bad & 2) return '빌린 크기를 넘겨서 썼다. 빌리지 않은 자리의 값이 망가진다.';
@@ -128,9 +138,10 @@ async function item(it, no, first, bossHp, bad) {
       goal = await run(good, { ...opt, trace: true }); if (goal.kind !== 'ok') { note(`고친 코드가 안 돈다: ${goal.kind} ${goal.err || ''}`); continue; }
       out = goal.out; if (goal.notes.length) note(`고친 코드에 경고: ${goal.notes[0].text}`);
       if (broken.kind === 'ok' && broken.out === goal.out && broken.left === goal.left && !broken.notes.length) note('고치기 전과 후가 같다');
-      d.kind = 'fix'; d.code = shown; d.line = n; d.fixedCode = good; d.goal = out;
+      d.kind = 'fix'; d.clue = it.clue || ''; if (!d.clue) note('clue(틀린 줄을 골랐을 때 알려 줄 단서)가 없다'); d.code = shown; d.line = n; d.fixedCode = good; d.goal = out;
       const e = broken.notes?.find((x) => x.kind === 'error') || broken.notes?.[0];
       d.trouble = broken.kind === 'compile' ? { title: '컴파일러의 오류 안내', text: e ? `${e.line}번째 줄: ${e.text}` : `링크 오류: ${broken.link || ''} 함수를 찾을 수 없음` } : { title: '지금 실행한 결과', text: broken.kind === 'time' ? '끝나지 않고 계속 돈다' : broken.kind === 'crash' ? `${broken.out ? `${broken.out}\n` : ''}실행하는 도중에 죽었다` : broken.left > goal.left ? `${broken.out}\n(빌린 메모리 ${broken.left}개를 돌려주지 않았다)` : broken.out || '(아무것도 나오지 않음)' };
+      { const t = d.trouble.text.split('\n'); if (t.length > 8) d.trouble.text = `${t.slice(0, 6).join('\n')}\n⋯ 이렇게 계속 나온다`; }
       if (d.trouble.text.includes('\ufffd')) d.trouble.text = '알아볼 수 없는 글자가 나온다';
       if (!ls[n - 1]?.trim() || /^--- /.test(ls[n - 1])) note('고칠 줄이 비어 있거나 파일 이름 줄이다');
       d.options = ls.map((text, i) => ({ text, at: i, ok: i === n - 1 })).filter((o) => o.text.trim() && !/^--- /.test(o.text));
@@ -142,7 +153,7 @@ async function item(it, no, first, bossHp, bad) {
       if (goal.notes.length) note(`정답 코드에 경고: ${goal.notes[0].text}`);
       const all = [...orders(tokens.map((_, i) => i), slots)]; if (all.length > 130) note(`조합이 너무 많다 ${all.length}`);
       d.kind = 'fill'; d.code = shown; d.tokens = tokens; d.solution = ans; d.goal = goal.out; out = goal.out; d.also = []; d.outcomes = {};
-      await Promise.all(all.map(async (ids) => { if (ids.join() === ans.join()) return; const r = await run(made(ids), opt); if (same(r, goal)) d.also.push(ids.join()); else d.outcomes[ids.join()] = [say(r, goal), r.out?.slice(0, 160) || '']; }));
+      await Promise.all(all.map(async (ids) => { if (ids.join() === ans.join()) return; const r = await run(made(ids), opt); if (same(r, goal)) d.also.push(ids.join()); else d.outcomes[ids.join()] = [say(r, goal), short(r.out)]; }));
       if (d.also.length) note(`다른 답도 통과한다: ${d.also.slice(0, 4).map((k) => k.split(',').map((i) => tokens[i]).join(' / ')).join(' ; ')}`);
     } else if (it.kind === 'order') {
       const blocks = it.blocks.split('\n').filter((l) => l.trim()); const fake = lines(it.decoy); const all = [...blocks, ...fake].map((b) => fillIn(b)); const [pre, post] = shown.replace(/^\s*@@(\n\s*@@)*$/m, '@@').split(/^@@$/m).map((s) => s.replace(/^\n|\n$/g, ''));
@@ -152,7 +163,7 @@ async function item(it, no, first, bossHp, bad) {
       if (goal.notes.length) note(`정답 코드에 경고: ${goal.notes[0].text}`);
       const tries = [...orders(all.map((_, i) => i), blocks.length)]; if (tries.length > 130) note(`순서가 너무 많다 ${tries.length}(필요한 줄 4개, 가짜 1개까지)`);
       Object.assign(d, { kind: 'arrange', blocks: all, pre, post, solution: ans, goal: goal.out, also: [], outcomes: {} }); out = goal.out;
-      await Promise.all(tries.slice(0, 130).map(async (ids) => { if (ids.join() === ans.join()) return; const r = await run(made(ids), opt); if (same(r, goal)) d.also.push(ids.join()); else d.outcomes[ids.join()] = [say(r, goal), r.out?.slice(0, 160) || '']; }));
+      await Promise.all(tries.slice(0, 130).map(async (ids) => { if (ids.join() === ans.join()) return; const r = await run(made(ids), opt); if (same(r, goal)) d.also.push(ids.join()); else d.outcomes[ids.join()] = [say(r, goal), short(r.out)]; }));
       d.also.sort();
     } else { note(`모르는 종류 ${it.kind}`); continue; }
     if (goal?.frames) { const total = (d.fixedCode || (d.pre !== undefined ? [d.pre, ...d.solution.map((i) => d.blocks[i]), d.post].filter((s) => s !== '').join('\n') : shown)).split('\n').length; d.frames = thin(goal.frames.filter((f) => f.line > 0 && f.line <= total)); }
