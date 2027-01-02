@@ -23,7 +23,8 @@ export function runGrid(grid, program) {
     frames.push({ line: i + 1, bot: { x, y, d } });
   }
   const ok = Boolean(grid.goal) && x === grid.goal.x && y === grid.goal.y;
-  return { ok, frames, end: { x, y, d }, msg: ok ? '' : '골렘이 멈춘 칸에 몬스터가 없어서 치지 못했다. 멈춘 칸에서 몬스터까지 몇 칸이 남았는지, 어느 쪽을 보고 있는지 확인하고 명령을 고쳐라.' };
+  const miss = passed ? '몬스터가 있는 칸을 지나쳐 멈춰서 골렘이 치지 못했다. 그 칸에서 멈추도록 "앞으로"를 줄여라.' : '골렘이 멈춘 칸에 몬스터가 없어서 치지 못했다. 그 칸에서 몬스터까지 어느 쪽으로 몇 칸인지 세어 보고 명령을 고쳐라.';
+  return { ok, frames, end: { x, y, d }, msg: ok ? '' : miss };
 }
 
 // 정해진 차례가 있는 일. why[i]는 i번째 일을 너무 일찍 했을 때 나오는 말

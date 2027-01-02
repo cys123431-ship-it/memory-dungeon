@@ -16,7 +16,7 @@ const TOOL = createHash('md5').update(readFileSync(join(root, 'tools/rt.c'))).up
 // 끝없이 나오는 출력은 앞의 여섯 줄만 보여 준다
 const short = (s = '') => { const t = s.slice(0, 160).split('\n'); return t.length > 8 ? `${t.slice(0, 6).join('\n')}\n⋯` : t.join('\n'); };
 const RT = join(WORK, `rt-${TOOL.slice(0, 8)}.o`); if (!existsSync(RT)) execFileSync('gcc', ['-g', '-c', '-w', join(root, 'tools/rt.c'), '-o', RT]);
-const KEYS = ['say', 'ask', 'code', 'raw', 'input', 'vars', 'right', 'wrong', 'line', 'fixed', 'tokens', 'answer', 'blocks', 'decoy', 'hint', 'clue', 'explain', 'check', 'label', 'goal', 'copy', 'titles', 'card', 'warn'];
+const KEYS = ['say', 'ask', 'code', 'raw', 'input', 'vars', 'right', 'wrong', 'line', 'fixed', 'tokens', 'answer', 'blocks', 'decoy', 'more', 'hint', 'clue', 'explain', 'check', 'label', 'goal', 'copy', 'titles', 'card', 'warn'];
 const PRE = '#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <ctype.h>\n#include <math.h>\n#include <time.h>\n#include <limits.h>\n#include <assert.h>\n#include <stdarg.h>\n';
 let jobs = 0; const wait = []; const LANES = 4;
 const lane = async (f) => { if (jobs >= LANES) await new Promise((r) => wait.push(r)); jobs += 1; try { return await f(); } finally { jobs -= 1; wait.shift()?.(); } };
@@ -97,15 +97,40 @@ const cause = (text, at) => {
   if (/case label does not reduce/.test(text)) return `${at}의 case 뒤에는 정해진 값만 적을 수 있다.`;
   return '';
 };
+// 깨진 글자와 눈에 안 보이는 글자는 □로, 탭은 (탭)으로 바꿔 보여 준다
+const veil = (s) => s.replaceAll('\t', '(탭)').replace(/(?! )[\p{C}\p{Z}\ufffd]/gu, '□');
+// 처음으로 달라진 줄과 그 내용을 말한다. 긴 줄은 20자까지만 보이고, 앞의 20자가 같으면 달라진 곳 둘레를 보인다
+const differ = (out, goal) => {
+  const want = goal.split('\n'); const got = out === '' ? [] : out.split('\n'); const k = want.findIndex((l, i) => l !== got[i]); const n = k < 0 ? want.length : k;
+  const [a, b] = [want, got].map((ls) => [...(ls[n] || '')].map((c) => veil(c))); const p = a.findIndex((c, i) => c !== b[i]); const at = p < 0 ? a.length : p; const from = at < 20 ? 0 : at - 5;
+  const show = (c) => (!c.join('').trim() ? (c.length ? '띄어쓰기만 있는 줄이' : '빈 줄이') : `"${from ? '⋯' : ''}${c.slice(from, from + 20).join('')}${c.length > from + 20 ? '⋯' : ''}" 글자가`);
+  let t = `처음으로 달라진 줄은 ${n + 1}번째 줄이다. ${show(a)} 나와야 하는데 ${show(b)} 나왔다.`;
+  if (n >= got.length) t = `${n + 1}번째 줄이 모자란다. ${show(a)} 더 나와야 하는데 출력이 끝났다.`;
+  else if (n >= want.length) t = `${n + 1}번째 줄부터 남는다. 출력은 ${want.length}줄이면 되는데 ${show(b)} 더 나왔다.`;
+  else if (want[n].replace(/\s/g, '') === got[n].replace(/\s/g, '')) t += ' 이 줄은 띄어쓰기만 다르다.';
+  if (t.includes('□') && !(out + goal).includes('□')) t += ' □는 깨졌거나 눈에 안 보이는 글자다.';
+  if (t.includes('(탭)') && (out + goal).includes('\t')) t += ' (탭)은 탭으로 띄운 자리다.';
+  return t;
+};
+// 컴파일러 경고로 확실히 알 수 있는 까닭만 한 문장으로 말한다. 정답 코드에도 나오는 경고는 틀린 까닭이 아니므로 건너뛴다
+const whyWarned = (r, goal) => {
+  for (const { line, text } of r.notes || []) {
+    if (!(line > 0) || goal.notes?.some((n) => n.text === text)) continue;
+    const empty = text.match(/^'(\*?\w[\w.[\]>-]*)' is used uninitialized/); if (empty) return `코드의 ${line}번째 줄에서 읽는 ${empty[1]}에는 아직 값을 넣지 않아서 무엇이 들어 있을지 알 수 없다.`;
+    const form = text.match(/^format '(%[^']+)' expects argument of type .* has type /); if (form) return `코드의 ${line}번째 줄에 있는 ${form[1]}와 쉼표 뒤에서 짝이 되는 값은 종류가 서로 맞지 않는다.`;
+  }
+  return '';
+};
 const say = (r, goal) => {
-  if (r.kind === 'compile') { const e = r.notes.find((n) => n.kind === 'error'); const at = e?.line > 0 ? `${e.line}번째 줄` : '프로그램'; const why = e && cause(e.text || '', at); if (why) return `컴파일되지 않았다. ${why}`; return e ? `컴파일되지 않았다. 컴파일러가 ${e.line > 0 ? `${e.line}번째 줄 근처에서 ` : ''}문법이 맞지 않는 곳을 찾았다.` : `컴파일은 됐지만 링크에서 멈췄다.${r.link ? ` ${r.link}라는 함수를 찾지 못했다.` : ''}`; }
-  if (r.kind === 'time') return '프로그램이 끝나지 않고 계속 돈다.';
-  if (r.kind === 'crash') return '실행하는 도중에 프로그램이 죽었다.';
+  if (r.kind === 'compile') { const e = r.notes.find((n) => n.kind === 'error'); const at = e?.line > 0 ? `${e.line}번째 줄` : '프로그램'; const why = e && cause(e.text || '', at); if (why) return `컴파일되지 않았다. ${why}`; return e ? `컴파일되지 않았다. 컴파일러가 ${e.line > 0 ? `${e.line}번째 줄 근처에서 ` : ''}받아들일 수 없는 곳을 찾았다.` : `컴파일은 됐지만 링크에서 멈췄다.${r.link ? ` ${r.link}라는 함수를 찾지 못했다.` : ''}`; }
+  const sure = whyWarned(r, goal); const more = sure && ` ${sure}`;
+  if (r.kind === 'time') return `프로그램이 끝나지 않고 계속 돈다.${more}`;
+  if (r.kind === 'crash') return `실행하는 도중에 프로그램이 죽었다. ${sure || '첫 줄부터 실행되는 순서대로 따라가며 변수에 든 값을 적어 보고, 그 값으로 실행할 수 없는 줄을 찾아라.'}`;
   if (r.bad & 2) return '빌린 크기를 넘겨서 썼다. 빌리지 않은 자리의 값이 망가진다.';
   if (r.bad) return '이미 돌려준 메모리를 또 돌려주거나, 빌리지 않은 것을 돌려줬다.';
   if (r.out === goal.out && r.left) return `출력은 맞지만 빌린 메모리 ${r.left}개를 돌려주지 않았다.`;
-  if (r.out === goal.out) return '출력은 맞지만 컴파일러가 잘못 쓴 곳이 있다고 경고했다.';
-  return r.out === '' ? '아무것도 출력되지 않았다.' : '출력이 목표와 다르다.';
+  if (r.out === goal.out) return `출력은 맞지만 컴파일러가 잘못 쓴 곳이 있다고 경고했다.${more}`;
+  return r.out === '' ? `아무것도 출력되지 않았다.${more}` : `출력이 목표와 다르다. ${differ(r.out, goal.out)}${more}`;
 };
 const warned = (r, goal) => (r.notes?.length || 0) > (goal.notes?.length || 0);
 const same = (r, goal) => r.kind === 'ok' && r.out === goal.out && r.left <= goal.left && !r.bad && !warned(r, goal);
@@ -121,7 +146,7 @@ async function item(it, no, first, bossHp, bad) {
   for (const set of sets) {
     const fillIn = (s, more = {}) => { let t = s || ''; for (const [k, v] of Object.entries({ ...set, ...more }).sort((a, b) => b[0].length - a[0].length)) t = t.replace(new RegExp(`\\$${k}(?:\\{(은|을|이|과)\\})?`, 'g'), (_, j) => (j ? josa(v, j) : v)); return t; };
     const d = { say: paragraphs(fillIn(it.say)), ask: fillIn(it.ask), input: it.input ? fillIn(it.input) : undefined };
-    if (first && first === it) d.say = `골렘은 C 프로그램에 적힌 대로만 움직인다. 네가 문제를 맞히면 골렘이 달려가 몬스터를 친다.\n${d.say}`;
+    if (first && first === it) d.say = `문제에 나오는 코드는 화면에 글자를 출력하는 것처럼 컴퓨터가 할 일을 적은 글이고, 몬스터를 때리는 명령은 들어 있지 않다. 골렘이 몬스터를 치는 것은 네가 답을 맞혀서 받는 보상이다.\n${d.say}`;
     const opt = { raw, input: d.input || '' }; let goal; let shown = fillIn(it.code); let out = '';
     if (bossHp) { d.foeHp = bossHp; d.foeAfter = bossHp - 30; }
     if (it.kind === 'out') {
@@ -163,7 +188,21 @@ async function item(it, no, first, bossHp, bad) {
       if (goal.notes.length) note(`정답 코드에 경고: ${goal.notes[0].text}`);
       const tries = [...orders(all.map((_, i) => i), blocks.length)]; if (tries.length > 130) note(`순서가 너무 많다 ${tries.length}(필요한 줄 4개, 가짜 1개까지)`);
       Object.assign(d, { kind: 'arrange', blocks: all, pre, post, solution: ans, goal: goal.out, also: [], outcomes: {} }); out = goal.out;
-      await Promise.all(tries.slice(0, 130).map(async (ids) => { if (ids.join() === ans.join()) return; const r = await run(made(ids), opt); if (same(r, goal)) d.also.push(ids.join()); else d.outcomes[ids.join()] = [say(r, goal), short(r.out)]; }));
+      // more: 지금 값에서만 출력이 같은 순서를 가려내려고, 코드의 값을 바꿔 정답 순서와 한 번 더 견준다
+      const swaps = [];
+      for (const l of lines(fillIn(it.more))) {
+        const [from, to] = l.split(' => ').map((s) => s.trim()); if (!from || to === undefined || made(ans).split(from).length !== 2) { note(`more는 "찾을 글 => 바꿀 글"로 적고, 찾을 글이 정답 코드에 꼭 한 번 나와야 한다: ${l}`); continue; }
+        const g = await run(made(ans).replaceAll(from, () => to), opt); if (g.kind !== 'ok') { note(`more로 바꾼 정답 코드가 안 돈다: ${l} ${g.kind} ${g.err || ''}`); continue; }
+        swaps.push({ from, to, g });
+      }
+      await Promise.all(tries.slice(0, 130).map(async (ids) => {
+        if (ids.join() === ans.join()) return; const r = await run(made(ids), opt); if (!same(r, goal)) { d.outcomes[ids.join()] = [say(r, goal), short(r.out)]; return; }
+        for (const { from, to, g } of swaps) {
+          const q = await run(made(ids).replaceAll(from, () => to), opt); if (same(q, g)) continue;
+          d.outcomes[ids.join()] = [`지금 값에서는 출력이 맞지만, 코드의 "${from}" 부분을 "${to}" 코드로 바꿔 돌리면 틀린다. ${q.kind === 'ok' && q.out !== g.out ? differ(q.out, g.out) : say(q, g)}`, short(q.out)]; return;
+        }
+        d.also.push(ids.join());
+      }));
       d.also.sort();
     } else { note(`모르는 종류 ${it.kind}`); continue; }
     if (goal?.frames) { const total = (d.fixedCode || (d.pre !== undefined ? [d.pre, ...d.solution.map((i) => d.blocks[i]), d.post].filter((s) => s !== '').join('\n') : shown)).split('\n').length; d.frames = thin(goal.frames.filter((f) => f.line > 0 && f.line <= total)); }

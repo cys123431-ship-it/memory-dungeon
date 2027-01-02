@@ -1297,6 +1297,10 @@ function renderFillControls() {
     wrap.append(buildAnswerView());
   }
   wrap.append(element('p', 'label code-label', '완성할 프로그램'));
+  // 채운 칸이 하나도 없을 때만 단추 쓰는 법을 보여 준다
+  if (!runtime.program.some((id) => id !== undefined)) {
+    wrap.append(element('p', 'label', '아래에 있는 코드 조각을 누르면 번호가 가장 작은 빈칸에 들어가고, 채운 칸을 누르면 그 칸이 다시 비워진다.'));
+  }
   const pre = element('pre', 'code');
   // 빈칸은 글자보다 넓으므로 그만큼 더 잡는다
   fitCode(pre, code.replace(/@(\d)@/g, (_, k) => '_'.repeat(Math.max(6, (tokens[runtime.program[k - 1]] || '').length + 3))));
@@ -1384,7 +1388,10 @@ function renderArrangeControls() {
     list.append(row);
   });
   if (!runtime.program.length) {
-    list.append(element('p', 'program-empty', '아래 단추를 누르면 여기에 한 줄씩 들어간다.'));
+    const { outcomes, solution } = runtime.data;
+    const spare = outcomes ? blocks.length - solution.length : 0;
+    const guide = outcomes ? ` 모두 ${solution.length}줄을 놓아야 한다.${spare > 0 ? ` 쓰지 않는 줄이 ${spare}개 섞여 있다.` : ''} 놓은 줄을 누르면 빠진다.` : '';
+    list.append(element('p', 'program-empty', `아래 단추를 누르면 여기에 한 줄씩 들어간다.${guide}`));
   }
   if (post) {
     fixedRows(post, before + runtime.program.length + 1);
